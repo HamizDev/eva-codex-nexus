@@ -1,14 +1,14 @@
 {
   "schema": "eva-codex-skin-selectors/1",
   "verifiedAgainst": {
-    "codexVersion": "26.1120.6357.0",
+    "codexVersion": "26.1123.12889.0",
     "platform": "windows",
     "renderer": "Chromium 158.0.8127.89",
-    "date": "2026-12-02",
-    "note": "在 26.1120.6357.0 的独立 Store 包进程中验证两套皮肤、顶部菜单、侧栏和输入框。"
+    "date": "2026-12-03",
+    "note": "在 26.1123.12889.0 的独立 Store 窗口验证两套皮肤、顶部菜单、侧栏和输入框。主区验证优先使用可见的 Codex 工作区。"
   },
   "selectors": {
-    "shellMain": "main:is(.main-surface, [data-app-shell-main-surface], [class*=\"_MainContentSurface_\"]), main",
+    "shellMain": "main:is(.main-surface, [data-app-shell-main-surface], [class*=\"_MainContentSurface_\"])",
     "sidebar": "aside.app-shell-left-panel",
     "header": "header:is(.app-header-tint, .draggable, [data-app-shell-header-edge-scroll], [class*=\"_Header_\"])",
     "applicationMenuBar": "[role=\"menubar\"], [class*=\"ApplicationMenuTopBar-\"]",

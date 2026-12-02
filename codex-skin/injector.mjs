@@ -6,7 +6,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-export const SKIN_VERSION = "0.4.10";
+export const SKIN_VERSION = "0.4.11";
 export const SKIN_ID = "eva-codex-skin";
 export const DEFAULT_PORT = 9345;
 export const EXACT_MAIN_URL = "app://-/index.html";
@@ -136,20 +136,26 @@ export function validateDebuggerUrl(target, port) {
   return url.href;
 }
 
-export function buildProbeExpression() {
-  return `(() => {
-    const s = ${JSON.stringify(SELECTOR_MAP)};
-    const q = (selector) => {
-      try { return document.querySelector(selector); } catch { return null; }
-    };
+const MAIN_SURFACE_LOOKUP = `
     const visible = (node) => {
       if (!(node instanceof Element) || !node.isConnected) return false;
       if (node.closest("[hidden], [inert], [aria-hidden='true']")) return false;
       const rect = node.getBoundingClientRect();
       const style = getComputedStyle(node);
       return rect.width > 0 && rect.height > 0 &&
-        style.display !== "none" && style.visibility !== "hidden";
+        style.display !== "none" && style.visibility === "visible";
     };
+    const main = [...document.querySelectorAll(${JSON.stringify(SELECTOR_MAP.shellMain)})].find(visible) ??
+      [...document.querySelectorAll("main")].find(visible) ?? null;
+`;
+
+export function buildProbeExpression() {
+  return `(() => {
+    const s = ${JSON.stringify(SELECTOR_MAP)};
+    const q = (selector) => {
+      try { return document.querySelector(selector); } catch { return null; }
+    };
+    ${MAIN_SURFACE_LOOKUP}
     const modeButton = [...document.querySelectorAll("button")].find((button) => {
       const rect = button.getBoundingClientRect();
       if (rect.width <= 0 || rect.height <= 0 || rect.left > 360 || rect.top > 160) return false;
@@ -159,7 +165,7 @@ export function buildProbeExpression() {
         /(?:current mode|当前模式).*(?:Codex|ChatGPT)/i.test(label);
     }) || null;
     const markers = {
-      shell: Boolean(q(s.shellMain)),
+      shell: Boolean(main),
       sidebar: Boolean(q(s.sidebar)),
       header: Boolean(q(s.header)),
       appMenu: Boolean(q(s.applicationMenuBar)),
@@ -187,7 +193,7 @@ export function buildProbeExpression() {
       codex: Boolean(hasShell || markers.settings),
       viewport: { width: innerWidth, height: innerHeight },
       visible: {
-        shell: visible(q(s.shellMain)),
+        shell: Boolean(main),
         sidebar: visible(q(s.sidebar)),
         settings: visible(q(s.settingsPanel))
       }
@@ -201,7 +207,7 @@ export function buildVerifyExpression() {
     const overlay = document.getElementById(${JSON.stringify(OVERLAY_ID)});
     const root = document.documentElement;
     const sidebar = document.querySelector(${JSON.stringify(SELECTOR_MAP.sidebar)});
-    const main = document.querySelector(${JSON.stringify(SELECTOR_MAP.shellMain)});
+    ${MAIN_SURFACE_LOOKUP}
     const settings = document.querySelector(${JSON.stringify(SELECTOR_MAP.settingsPanel)});
     const settingsButton = overlay?.querySelector(".eva-settings-button") || null;
     const configPanel = overlay?.querySelector(".eva-config-panel") || null;
@@ -2301,7 +2307,7 @@ export function buildInstallSource({
 }
 
 export function buildEarlySource(payloadSource, revision, bootSource = "") {
-  const shellSelector = SELECTOR_MAP.shellMain;
+  const shellSelector = `${SELECTOR_MAP.shellMain}, main`;
   const sidebarSelector = SELECTOR_MAP.sidebar;
   const inputSelector = SELECTOR_MAP.composerInput;
   return `(() => {

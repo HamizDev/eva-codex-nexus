@@ -9,12 +9,12 @@
 为**官方 Codex 桌面客户端**打造的 EVA 双角色皮肤，不是另做一个 Codex 工作台。<br />
 明日香的红与黑，绫波丽的白与蓝；侧栏、项目、会话、输入框、审批与快捷键仍保持 Codex 原生。
 
-[![Version](https://img.shields.io/badge/version-v0.4.10-b62026)](CHANGELOG.md) [![License](https://img.shields.io/badge/code-MIT-176b91)](LICENSE) [![Platform](https://img.shields.io/badge/platform-Windows-236c9d)](#环境要求)
+[![Version](https://img.shields.io/badge/version-v0.4.11-b62026)](CHANGELOG.md) [![License](https://img.shields.io/badge/code-MIT-176b91)](LICENSE) [![Platform](https://img.shields.io/badge/platform-Windows-236c9d)](#环境要求)
 
 [**下载当前源码**](https://github.com/HamizDev/eva-codex-nexus/archive/refs/heads/main.zip) · [安装](#安装) · [使用流程](#使用流程) · [启动动画](#eva-启动素材包) · [更新日志](CHANGELOG.md) · [问题反馈](https://github.com/HamizDev/eva-codex-nexus/issues)
 
-`eva-codex-nexus` · 当前版本 **v0.4.10（开发预览）**<br />
-兼容性基线 · `OpenAI.Codex 26.1120.6357.0` · Chromium `158.0.8127.89`
+`eva-codex-nexus` · 当前版本 **v0.4.11（开发预览）**<br />
+兼容性基线 · `OpenAI.Codex 26.1123.12889.0` · Chromium `158.0.8127.89`
 
 </div>
 
@@ -55,7 +55,7 @@
    powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\codex-skin\Start-EVA.ps1 -VerifyOnly
    ```
 
-   验证会自动找到 EVA 启动器复用的端口。返回 `installed: true`、`pass: true`、`version: "0.4.10"` 和 `driver`（当前驾驶员），即表示注入成功。若 `pass: false`，先查看日志。
+   验证会自动找到 EVA 启动器复用的端口。返回 `installed: true`、`pass: true`、`version: "0.4.11"` 和 `driver`（当前驾驶员），即表示注入成功。若 `pass: false`，先查看日志。
 
 ### 交给 AI 安装
 
@@ -135,11 +135,11 @@ Import-EVA-Theme.cmd
 
 | 项目 | 本机构建/验证值 |
 | --- | --- |
-| 皮肤版本 | `0.4.10` |
-| 构建/验证日期 | `2026-12-02` |
+| 皮肤版本 | `0.4.11` |
+| 构建/验证日期 | `2026-12-03` |
 | EVA 素材快照 | `0.51.2` / `f8b96381ceda724c58e79ec375e0dfe08d244349`，20 个文件、`11,141,369` 字节 |
-| 官方 Codex Appx | `OpenAI.Codex 26.1120.6357.0` |
-| Codex 包全名 | `OpenAI.Codex_26.1120.6357.0_x64__2p2nqsd0c76g0` |
+| 官方 Codex Appx | `OpenAI.Codex 26.1123.12889.0` |
+| Codex 包全名 | `OpenAI.Codex_26.1123.12889.0_x64__2p2nqsd0c76g0` |
 | Renderer | Chromium `158.0.8127.89`，V8 `15.8.62.31` |
 | Windows | Windows 11 `10.0.26300`，x64 |
 | 本机 Node.js | `v24.22.2`（最低要求 22） |
@@ -170,6 +170,8 @@ Import-EVA-Theme.cmd
 - 如果官方客户端更新导致选择器失效，皮肤会降级为只注入颜色层；不会接管输入和审批。
 
 ## 验证状态
+
+在 Codex `26.1123.12889.0` 的独立 Store 窗口验证明日香和绫波丽的主题切换、顶部菜单、侧栏和编辑器。主区验证现在跳过隐藏的页面，在侧栏展开和收起时均返回可见工作区的尺寸。
 
 在 Codex `26.1120.6357.0` 的独立 Store 包进程中，明日香和绫波丽均成功加载。菜单、侧栏、输入框和设置入口均通过检查，左栏原生按钮可点击，前景装饰层保持透明。`-VerifyOnly` 返回 `pass: true`。桌面快捷方式的本地图标缓存已通过文件哈希和快捷方式回读检查。
 

@@ -372,9 +372,8 @@ test("package 版本与皮肤版本一致", () => {
   const pkg = JSON.parse(read("package.json"));
   const injector = read("codex-skin/injector.mjs");
   const launcher = read("codex-skin/Start-EVA.ps1");
-  assert.equal(pkg.version, "0.4.10");
-  assert.match(injector, /export const SKIN_VERSION = "0\.4\.10"/);
-  assert.match(launcher, /\$SkinVersion = '0\.4\.10'/);
+  assert.equal(injector.match(/^export const SKIN_VERSION = "([^"]+)";$/m)?.[1], pkg.version);
+  assert.equal(launcher.match(/^\$SkinVersion = '([^']+)'$/m)?.[1], pkg.version);
 });
 
 test("项目版权以 HamizDev 为主且不保留旧上游声明", () => {

@@ -5,6 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
+import vm from "node:vm";
 
 import {
   EXACT_MAIN_URL,
@@ -15,6 +16,7 @@ import {
   buildEarlySource,
   buildInstallSource,
   buildPayloadFromStrings,
+  buildProbeExpression,
   buildRemoveSource,
   buildVerifyExpression,
   classifyTarget,
@@ -64,7 +66,7 @@ test("主题与 payload 版本稳定且可切换", () => {
   assert.equal(isDriver("asuka"), true);
   assert.equal(isDriver("rei"), true);
   assert.equal(isDriver("system"), false);
-  assert.equal(SKIN_VERSION, "0.4.10");
+  assert.equal(SKIN_VERSION, "0.4.11");
   const asuka = loadPayload("asuka");
   const rei = loadPayload("rei");
   assert.equal(asuka.driver, "asuka");
@@ -973,7 +975,7 @@ test("主题资源不包含角色图片或远程引用", () => {
 test("选择器合同保留稳定锚点", () => {
   const selectors = JSON.parse(fs.readFileSync(path.join(root, "selectors.json"), "utf8"));
   assert.equal(selectors.schema, "eva-codex-skin-selectors/1");
-  assert.equal(selectors.verifiedAgainst.codexVersion, "26.1120.6357.0");
+  assert.equal(selectors.verifiedAgainst.codexVersion, "26.1123.12889.0");
   assert.equal(selectors.verifiedAgainst.renderer, "Chromium 158.0.8127.89");
   assert.equal(selectors.selectors.sidebar, "aside.app-shell-left-panel");
   assert.equal(
@@ -1021,11 +1023,66 @@ test("选择器合同保留稳定锚点", () => {
   assert.match(selectors.selectors.queuedRail, /排队消息操作/);
   assert.match(selectors.selectors.queuedAction, /删除排队的消息/);
   assert.match(selectors.selectors.shellMain, /_MainContentSurface_/);
+  assert.doesNotMatch(selectors.selectors.shellMain, /,\s*main\s*$/);
   assert.match(selectors.selectors.composer, /_ComposerLayoutRoot_/);
   assert.equal(
     selectors.excludedTargets.avatarOverlay,
     "app://-/index.html?initialRoute=/avatar-overlay",
   );
+});
+
+test("主内容区查找跳过隐藏的通用 main，并保留可见通用 main 回退", () => {
+  const { selectors } = JSON.parse(fs.readFileSync(path.join(root, "selectors.json"), "utf8"));
+
+  class Main {
+    isConnected = true;
+
+    constructor(x, width, visibility = "visible") {
+      this.rect = { x, y: 44, width, height: 819 };
+      this.visibility = visibility;
+    }
+
+    getBoundingClientRect() {
+      return this.rect;
+    }
+
+    closest() {
+      return null;
+    }
+  }
+
+  const hidden = new Main(0, 1298, "hidden");
+  const checkMain = (active, hasShellMarker) => {
+    const mains = [hidden, active];
+    const querySelectorAll = (selector) => {
+      if (selector === "main") return mains;
+      if (selector !== selectors.shellMain) return [];
+      if (selector.endsWith(", main")) return mains;
+      return hasShellMarker ? [active] : [];
+    };
+    const context = {
+      document: {
+        documentElement: { dataset: {}, scrollWidth: 1298, clientWidth: 1298 },
+        getElementById: () => null,
+        querySelector: (selector) => querySelectorAll(selector)[0] ?? null,
+        querySelectorAll,
+      },
+      Element: Main,
+      getComputedStyle: (node) => ({ display: "block", visibility: node.visibility }),
+      location: { href: EXACT_MAIN_URL },
+      innerWidth: 1298,
+      innerHeight: 863,
+    };
+    const probe = vm.runInNewContext(buildProbeExpression(), context);
+    const { main } = vm.runInNewContext(buildVerifyExpression(), context);
+    assert.equal(probe.visible.shell, true);
+    assert.equal(main.visible, true);
+    assert.equal(main.x, active.rect.x);
+    assert.equal(main.width, active.rect.width);
+  };
+
+  checkMain(new Main(290, 1008), true);
+  checkMain(new Main(0, 1298), false);
 });
 
 test("适配新版 Codex 应用菜单栏语义锚点", () => {
