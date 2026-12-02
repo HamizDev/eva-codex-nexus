@@ -13,7 +13,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$SkinVersion = '0.4.9'
+$SkinVersion = '0.4.10'
 $PortExplicit = $PSBoundParameters.ContainsKey('Port')
 $StateRoot = Join-Path $env:LOCALAPPDATA 'EVACodexSkin'
 $StatePath = Join-Path $StateRoot 'state.json'
@@ -193,7 +193,12 @@ function Repair-EvaDesktopShortcutIcon {
     $shortcutPath = Join-Path $desktop 'EVA Codex.lnk'
     if (-not (Test-Path -LiteralPath $shortcutPath -PathType Leaf)) { return }
     $shortcut = (New-Object -ComObject WScript.Shell).CreateShortcut($shortcutPath)
-    $iconLocation = $Executable + ',0'
+    $launcherPath = Join-Path (Split-Path -Parent $PSScriptRoot) 'Start-EVA.vbs'
+    $scriptHost = Join-Path $env:SystemRoot 'System32\wscript.exe'
+    if ($shortcut.TargetPath -ne $scriptHost -or
+      -not $shortcut.Arguments.StartsWith('"' + $launcherPath + '"', [StringComparison]::OrdinalIgnoreCase)) { return }
+    . (Join-Path $PSScriptRoot 'Shortcut-Icon.ps1')
+    $iconLocation = Get-EvaShortcutIconLocation -Executable $Executable
     if (-not [string]::Equals($shortcut.IconLocation, $iconLocation, [StringComparison]::OrdinalIgnoreCase)) {
       $shortcut.IconLocation = $iconLocation
       $shortcut.Save()
@@ -431,11 +436,18 @@ function Start-CodexWithCdp {
   $arguments = '--remote-debugging-address=127.0.0.1 --remote-debugging-port=' + $CdpPort +
     ' --autoplay-policy=no-user-gesture-required' +
     ' --user-data-dir="' + $UserDataDir + '"'
-  $activated = $false
   if ($Install.AppUserModelId) {
+    $appId = ($Install.AppUserModelId -split '!', 2)[1]
     try {
-      if (-not ('EVACodexSkin.ApplicationActivationManager' -as [type])) {
-        Add-Type -TypeDefinition @'
+      Write-Step '在已注册的 Microsoft Store 包中启动官方 Codex...'
+      Invoke-CommandInDesktopPackage -PackageFamilyName $Install.PackageFamilyName `
+        -AppId $appId -Command $Install.Executable -Args $arguments -ErrorAction Stop | Out-Null
+      return
+    } catch {
+      Write-Warning "包内启动不可用，改用 Microsoft Store 激活：$($_.Exception.Message)"
+    }
+    if (-not ('EVACodexSkin.ApplicationActivationManager' -as [type])) {
+      Add-Type -TypeDefinition @'
 using System;
 using System.Runtime.InteropServices;
 namespace EVACodexSkin {
@@ -459,40 +471,15 @@ namespace EVACodexSkin {
   }
 }
 '@
-      }
-      Write-Step "通过 Appx 激活官方 Codex: $($Install.AppUserModelId)"
-      [EVACodexSkin.ApplicationActivationManager]::Activate($Install.AppUserModelId, $arguments) | Out-Null
-      $activated = $true
-    } catch {
-      Write-Warning "Appx 激活失败，将尝试直接启动已签名的 Store 可执行文件: $($_.Exception.Message)"
     }
+    Write-Step "通过 Appx 激活官方 Codex: $($Install.AppUserModelId)"
+    [EVACodexSkin.ApplicationActivationManager]::Activate($Install.AppUserModelId, $arguments) | Out-Null
+    return
   }
 
-  if ($activated) {
-    $main = $null
-    $deadline = [DateTime]::UtcNow.AddSeconds(10)
-    while ([DateTime]::UtcNow -lt $deadline) {
-      if (Test-CdpEndpoint -CdpPort $CdpPort -Executable $Install.Executable) { return }
-      $main = Get-CodexProcesses -Executable $Install.Executable | Select-Object -First 1
-      if ($main) { break }
-      Start-Sleep -Milliseconds 350
-    }
-    if ($main -and $main.CommandLine -and
-      $main.CommandLine.IndexOf("--remote-debugging-port=$CdpPort", [StringComparison]::OrdinalIgnoreCase) -lt 0) {
-      Write-Warning 'Appx 激活丢弃了 CDP 参数，改用直接启动已签名可执行文件。'
-      Stop-Codex -Install $Install -AllowForce
-      $activated = $false
-    } elseif (-not $main) {
-      Write-Warning 'Appx 激活没有及时产生 Codex 主进程，改用直接启动已签名可执行文件。'
-      $activated = $false
-    }
-  }
-
-  if (-not $activated) {
-    Write-Step "直接启动官方 Codex（独立配置）..."
-    Start-Process -FilePath $Install.Executable -ArgumentList $arguments `
-      -WorkingDirectory (Split-Path -Parent $Install.Executable) -WindowStyle Normal
-  }
+  Write-Step "直接启动官方 Codex（独立配置）..."
+  Start-Process -FilePath $Install.Executable -ArgumentList $arguments `
+    -WorkingDirectory (Split-Path -Parent $Install.Executable) -WindowStyle Normal
 }
 
 function Invoke-Injector {

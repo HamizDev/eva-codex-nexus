@@ -20,5 +20,11 @@ function files(dir=root,base=''){
  }
  return result.sort();
 }
-function entry(rel){const data=fs.readFileSync(path.join(root,rel));return {path:rel,bytes:data.length,sha256:crypto.createHash('sha256').update(data).digest('hex')};}
+function entry(rel){
+ const source=fs.readFileSync(path.join(root,rel));
+ const data=/\.(?:cmd|ps1)$/i.test(rel)
+  ? Buffer.from(source.toString('latin1').replaceAll('\r\n','\n'),'latin1')
+  : source;
+ return {path:rel,bytes:data.length,sha256:crypto.createHash('sha256').update(data).digest('hex')};
+}
 module.exports={root,isPrivate,files,entry};

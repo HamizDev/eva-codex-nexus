@@ -9,12 +9,12 @@
 为**官方 Codex 桌面客户端**打造的 EVA 双角色皮肤，不是另做一个 Codex 工作台。<br />
 明日香的红与黑，绫波丽的白与蓝；侧栏、项目、会话、输入框、审批与快捷键仍保持 Codex 原生。
 
-[![Version](https://img.shields.io/badge/version-v0.4.9-b62026)](CHANGELOG.md) [![License](https://img.shields.io/badge/code-MIT-176b91)](LICENSE) [![Platform](https://img.shields.io/badge/platform-Windows-236c9d)](#环境要求)
+[![Version](https://img.shields.io/badge/version-v0.4.10-b62026)](CHANGELOG.md) [![License](https://img.shields.io/badge/code-MIT-176b91)](LICENSE) [![Platform](https://img.shields.io/badge/platform-Windows-236c9d)](#环境要求)
 
 [**下载当前源码**](https://github.com/HamizDev/eva-codex-nexus/archive/refs/heads/main.zip) · [安装](#安装) · [使用流程](#使用流程) · [启动动画](#eva-启动素材包) · [更新日志](CHANGELOG.md) · [问题反馈](https://github.com/HamizDev/eva-codex-nexus/issues)
 
-`eva-codex-nexus` · 当前版本 **v0.4.9（开发预览）**<br />
-构建与验证基线：`OpenAI.Codex 26.1120.5083.0` · Chromium `158.0.8127.37`
+`eva-codex-nexus` · 当前版本 **v0.4.10（开发预览）**<br />
+兼容性基线 · `OpenAI.Codex 26.1120.6357.0` · Chromium `158.0.8127.89`
 
 </div>
 
@@ -55,7 +55,7 @@
    powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\codex-skin\Start-EVA.ps1 -VerifyOnly
    ```
 
-   验证会自动找到 EVA 启动器复用的端口。返回 `installed: true`、`pass: true`、`version: "0.4.9"` 和 `driver`（当前驾驶员），即表示注入成功。若 `pass: false`，先查看日志，不要继续重启或修改官方客户端文件。
+   验证会自动找到 EVA 启动器复用的端口。返回 `installed: true`、`pass: true`、`version: "0.4.10"` 和 `driver`（当前驾驶员），即表示注入成功。若 `pass: false`，先查看日志。
 
 ### 交给 AI 安装
 
@@ -93,7 +93,7 @@ AI 安装时最重要的判断是：**默认安装必须自动带入 `eva-theme/
 | `Install-EVA-DesktopShortcut.cmd` | 重新创建桌面快捷方式；图标取自官方 Codex 客户端 |
 | `Import-EVA-Theme.cmd` | 从仓库内或指定素材目录导入启动动画和语音；安装器/启动器会自动执行，手动入口用于修复 |
 
-Windows 的 `.cmd` 文件不能可靠地自定义图标。本项目的做法是创建一个目标为 `wscript.exe` 的 `.lnk` 快捷方式：它直接调用隐藏的 `Start-EVA.vbs`，图标使用 `ChatGPT.exe,0`，因此桌面上看到的是官方 Codex 图标，启动时也不会留下 CMD/PowerShell 黑框。
+桌面快捷方式通过 `wscript.exe` 调用隐藏的 `Start-EVA.vbs`。官方 Codex 图标缓存到 `%LOCALAPPDATA%\EVACodexSkin\codex-shortcut.ico`，可跨 Store 版本复用。已有快捷方式会在下次启动时迁移，也可以运行 `Install-EVA-DesktopShortcut.cmd` 立即更新。
 
 首次使用默认入口时，如果 Codex 已经打开，脚本会提示**重启一次**，因为当前窗口没有开启本地调试端口。重启后通常仍使用官方 Codex 的登录状态和会话数据；独立 CDP 配置目录首次进入可能需要登录一次。本工具不读取、不修改 `auth.json`、API Key、Base URL 或模型配置。
 
@@ -135,12 +135,12 @@ Import-EVA-Theme.cmd
 
 | 项目 | 本机构建/验证值 |
 | --- | --- |
-| 皮肤版本 | `0.4.9` |
-| 构建/验证日期 | `2026-11-24` |
+| 皮肤版本 | `0.4.10` |
+| 构建/验证日期 | `2026-12-02` |
 | EVA 素材快照 | `0.51.2` / `f8b96381ceda724c58e79ec375e0dfe08d244349`，20 个文件、`11,141,369` 字节 |
-| 官方 Codex Appx | `OpenAI.Codex 26.1120.5083.0` |
-| Codex 包全名 | `OpenAI.Codex_26.1120.5083.0_x64__2p2nqsd0c76g0` |
-| Renderer | Chromium `158.0.8127.37`，V8 `15.8.62.31` |
+| 官方 Codex Appx | `OpenAI.Codex 26.1120.6357.0` |
+| Codex 包全名 | `OpenAI.Codex_26.1120.6357.0_x64__2p2nqsd0c76g0` |
+| Renderer | Chromium `158.0.8127.89`，V8 `15.8.62.31` |
 | Windows | Windows 11 `10.0.26300`，x64 |
 | 本机 Node.js | `v24.22.2`（最低要求 22） |
 | 本机 PowerShell | `7.6.9`；启动器同时保留 Windows PowerShell 5.1 兼容写法 |
@@ -150,7 +150,7 @@ Import-EVA-Theme.cmd
 ## 工作方式
 
 1. 通过 `Get-AppxPackage OpenAI.Codex` 找到已签名、已注册的官方客户端；
-2. 复用上次保存且可验证的本地调试端口，或以 `--remote-debugging-address=127.0.0.1` 启动。默认端口为 `9345`，被占用时会选择备用端口；
+2. 复用上次保存且可验证的本地调试端口，或在 Store 包中以 `--remote-debugging-address=127.0.0.1` 启动。默认端口为 `9345`，被占用时会选择备用端口；
 3. 使用独立的 Chromium 配置目录 `%LOCALAPPDATA%\EVACodexSkin\cdp-profile`，避免污染官方默认配置；
 4. 只连接 URL 为 `app://-/index.html` 的页面，拒绝 `avatar-overlay` 宠物层和非回环 WebSocket；
 5. 从官方 Codex 主进程的启动时间生成一次性启动指纹；若本机存在已校验的 EVA 主题素材包，则注入 `assets/eva-boot.css` 和带驾驶员选择/拖放的启动序列，否则注入抽象启动层；
@@ -170,6 +170,8 @@ Import-EVA-Theme.cmd
 - 如果官方客户端更新导致选择器失效，皮肤会降级为只注入颜色层；不会接管输入和审批。
 
 ## 验证状态
+
+在 Codex `26.1120.6357.0` 的独立 Store 包进程中，明日香和绫波丽均成功加载。菜单、侧栏、输入框和设置入口均通过检查，左栏原生按钮可点击，前景装饰层保持透明。`-VerifyOnly` 返回 `pass: true`。桌面快捷方式的本地图标缓存已通过文件哈希和快捷方式回读检查。
 
 在 Codex `26.1120.5083.0` 的隔离实例中，明日香与绫波丽主题均成功注入，菜单、主区、侧栏和输入框探针均通过。默认端口未监听时，启动器可以复用仍在运行的备用端口，`-VerifyOnly` 自动找到同一个端口并返回 `pass: true`。
 
@@ -195,7 +197,7 @@ Import-EVA-Theme.cmd
 - `--remove` 后样式、覆盖层和 dataset 标记均消失；
 - `--verify` 能识别注入前后的状态。
 
-桌面快捷方式已在本机创建并验证：目标为 `wscript.exe`，参数指向 `Start-EVA.vbs`，图标为官方 `ChatGPT.exe,0`，工作目录为仓库根目录。隐藏入口的完整“关闭当前窗口→Appx 激活→重新打开”路径仍受本机 Store 激活行为影响，不能仅由仓库静态检查替代；如果 Appx 激活丢弃 CDP 参数，脚本会自动回退到直接启动已签名的 Store 可执行文件。
+桌面快捷方式通过 `wscript.exe` 运行 `Start-EVA.vbs`。启动器优先在已注册的 Store 包中启动 Codex，保留应用加载运行时所需的包身份。包内启动不可用时，使用 Windows 的 Store 应用激活，再等待已验证的本地调试端口。
 
 ## 开发与发布检查
 

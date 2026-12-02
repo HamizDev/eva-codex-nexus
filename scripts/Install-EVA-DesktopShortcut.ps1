@@ -63,6 +63,8 @@ if (-not (Test-Path -LiteralPath $desktop -PathType Container)) {
   throw "找不到桌面目录：$desktop"
 }
 $shortcutPath = Join-Path $desktop ($Name + '.lnk')
+. (Join-Path $Root 'codex-skin\Shortcut-Icon.ps1')
+$iconLocation = Get-EvaShortcutIconLocation -Executable $codex.Path -VerifyOnly:$VerifyOnly
 
 if (-not $VerifyOnly) {
   $wscript = Join-Path $env:SystemRoot 'System32\wscript.exe'
@@ -75,7 +77,7 @@ if (-not $VerifyOnly) {
   $shortcut.TargetPath = $wscript
   $shortcut.Arguments = $argumentText
   $shortcut.WorkingDirectory = $Root
-  $shortcut.IconLocation = $codex.Path + ',0'
+  $shortcut.IconLocation = $iconLocation
   $shortcut.Description = '官方 Codex + EVA 皮肤（无控制台窗口）'
   $shortcut.WindowStyle = 7
   $shortcut.Save()
@@ -91,7 +93,7 @@ if ($saved.TargetPath -notmatch '\\wscript\.exe$') {
 if ($saved.Arguments.IndexOf($Launcher, [StringComparison]::OrdinalIgnoreCase) -lt 0) {
   throw "快捷方式参数没有指向 Start-EVA.vbs：$($saved.Arguments)"
 }
-if ($saved.IconLocation.IndexOf($codex.Path, [StringComparison]::OrdinalIgnoreCase) -lt 0) {
+if ($saved.IconLocation -ne $iconLocation) {
   throw "快捷方式没有使用官方 Codex 图标：$($saved.IconLocation)"
 }
 

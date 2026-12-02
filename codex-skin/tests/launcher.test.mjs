@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
@@ -138,6 +139,99 @@ test("默认入口只启动官方 Codex 皮肤", () => {
   assert.match(read("Restore-EVA.cmd"), /Restore-EVA\.ps1/);
 });
 
+test("Store 客户端从包内启动，备用激活保留包身份", {
+  skip: process.platform !== "win32",
+}, (context) => {
+  const temporaryRoot = fs.mkdtempSync(path.join(os.tmpdir(), "eva-launch-test-"));
+  context.after(() => fs.rmSync(temporaryRoot, { recursive: true, force: true }));
+
+  const script = String.raw`
+    $ErrorActionPreference = 'Stop'
+    [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
+    $launcher = Join-Path (Get-Location) 'codex-skin\Start-EVA.ps1'
+    $syntax = [System.Management.Automation.Language.Parser]::ParseFile($launcher, [ref]$null, [ref]$null)
+    $start = $syntax.Find({
+      param($node)
+      $node -is [System.Management.Automation.Language.FunctionDefinitionAst] -and
+        $node.Name -eq 'Start-CodexWithCdp'
+    }, $true)
+    . ([scriptblock]::Create($start.Extent.Text))
+
+    Add-Type -TypeDefinition @'
+namespace EVACodexSkin {
+  public static class ApplicationActivationManager {
+    public static string ApplicationId;
+    public static string Arguments;
+    public static uint Activate(string id, string arguments) {
+      ApplicationId = id;
+      Arguments = arguments;
+      return 1;
+    }
+  }
+}
+'@
+    function Write-Step {}
+    function Write-Warning {}
+    function Test-CdpEndpoint { return $false }
+    function Get-CodexProcesses { return @{ CommandLine = 'ChatGPT.exe --type=renderer' } }
+    function Stop-Codex { throw 'Store activation must not forcibly close Codex.' }
+    function Invoke-CommandInDesktopPackage {
+      [CmdletBinding()]
+      param($PackageFamilyName, $AppId, $Command, [Alias('Args')]$LaunchArguments)
+      $script:packageLaunch = @{ family = $PackageFamilyName; id = $AppId; exe = $Command; arguments = $LaunchArguments }
+      if ($script:rejectPackagedLaunch) { throw 'Simulated package launch error' }
+    }
+    function Start-Process {
+      param($FilePath, $ArgumentList, $WorkingDirectory, $WindowStyle)
+      $script:directLaunch = $FilePath
+    }
+
+    $exe = 'C:\Codex\ChatGPT.exe'
+    $family = 'OpenAI.Codex_test'
+    $aumid = "$family!App"
+    $install = @{ Executable = $exe; PackageFamilyName = $family; AppUserModelId = $aumid }
+    $profile = Join-Path $env:EVA_LAUNCH_TEST_ROOT 'profile with spaces'
+    Start-CodexWithCdp -Install $install -CdpPort 9346 -UserDataDir $profile
+    $primary = $script:packageLaunch
+    $activatedOnSuccess = [EVACodexSkin.ApplicationActivationManager]::ApplicationId
+    $script:rejectPackagedLaunch = $true
+    Start-CodexWithCdp -Install $install -CdpPort 9346 -UserDataDir $profile
+    $directStoreLaunch = $script:directLaunch
+    Start-CodexWithCdp -Install @{ Executable = $exe } -CdpPort 9346 -UserDataDir $profile
+    [ordered]@{
+      primary = $primary
+      activatedOnSuccess = $activatedOnSuccess
+      activatedOnFailure = [EVACodexSkin.ApplicationActivationManager]::ApplicationId
+      activationArguments = [EVACodexSkin.ApplicationActivationManager]::Arguments
+      directStoreLaunch = $directStoreLaunch
+      standaloneLaunch = $script:directLaunch
+    } | ConvertTo-Json -Compress
+  `;
+  const result = spawnSync("powershell.exe", [
+    "-NoProfile", "-NonInteractive", "-EncodedCommand",
+    Buffer.from(script, "utf16le").toString("base64"),
+  ], {
+    cwd: root, env: { ...process.env, EVA_LAUNCH_TEST_ROOT: temporaryRoot },
+    encoding: "utf8", windowsHide: true, timeout: 15000,
+  });
+  assert.ifError(result.error);
+  assert.equal(result.status, 0, result.stderr);
+  const actual = JSON.parse(result.stdout);
+  assert.deepEqual(actual.primary, {
+    family: "OpenAI.Codex_test",
+    id: "App",
+    exe: "C:\\Codex\\ChatGPT.exe",
+    arguments: "--remote-debugging-address=127.0.0.1 --remote-debugging-port=9346"
+      + ' --autoplay-policy=no-user-gesture-required --user-data-dir="'
+      + path.join(temporaryRoot, "profile with spaces") + '"',
+  });
+  assert.equal(actual.activatedOnSuccess, null);
+  assert.equal(actual.activatedOnFailure, "OpenAI.Codex_test!App");
+  assert.equal(actual.activationArguments, actual.primary.arguments);
+  assert.equal(actual.directStoreLaunch, null);
+  assert.equal(actual.standaloneLaunch, "C:\\Codex\\ChatGPT.exe");
+});
+
 test("桌面快捷方式使用官方 Codex 图标并指向隐藏启动器", () => {
   const source = read("scripts/Install-EVA-DesktopShortcut.ps1");
   for (const fragment of [
@@ -146,7 +240,8 @@ test("桌面快捷方式使用官方 Codex 图标并指向隐藏启动器", () =
     "ThemeDestination",
     "Desktop",
     "TargetPath = $wscript",
-    "IconLocation = $codex.Path + ',0'",
+    "Get-EvaShortcutIconLocation -Executable $codex.Path -VerifyOnly:$VerifyOnly",
+    "IconLocation = $iconLocation",
     "Start-EVA.vbs",
     "WindowStyle = 7",
   ]) {
@@ -159,11 +254,56 @@ test("启动器会在 Codex 更新后自动刷新桌面快捷方式图标", () =
   for (const fragment of [
     "function Repair-EvaDesktopShortcutIcon",
     "Repair-EvaDesktopShortcutIcon -Executable $install.Executable",
+    "Get-EvaShortcutIconLocation -Executable $Executable",
     "$shortcut.IconLocation = $iconLocation",
     "桌面快捷方式图标已刷新。",
   ]) {
     assert.ok(source.includes(fragment), `missing shortcut repair contract: ${fragment}`);
   }
+});
+
+test("桌面图标缓存不依赖旧的 Codex 安装路径", {
+  skip: process.platform !== "win32",
+}, (context) => {
+  const temporaryRoot = fs.mkdtempSync(path.join(os.tmpdir(), "eva-shortcut-icon-"));
+  const oldApp = path.join(temporaryRoot, "old", "app");
+  const resources = path.join(oldApp, "resources");
+  const sourceIcon = path.join(resources, "icon-chatgpt.ico");
+  fs.mkdirSync(resources, { recursive: true });
+  fs.writeFileSync(sourceIcon, "original icon fixture");
+  context.after(() => fs.rmSync(temporaryRoot, { recursive: true, force: true }));
+
+  const script = String.raw`
+    $ErrorActionPreference = 'Stop'
+    [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
+    . (Join-Path (Get-Location) 'codex-skin\Shortcut-Icon.ps1')
+    $oldExe = Join-Path $env:LOCALAPPDATA 'old\app\ChatGPT.exe'
+    $newExe = Join-Path $env:LOCALAPPDATA 'new\app\ChatGPT.exe'
+    $cache = Join-Path $env:LOCALAPPDATA 'EVACodexSkin\codex-shortcut.ico'
+    $readOnly = Get-EvaShortcutIconLocation -Executable $oldExe -VerifyOnly
+    $createdDuringVerify = Test-Path -LiteralPath $cache -PathType Leaf
+    $initial = Get-EvaShortcutIconLocation -Executable $oldExe
+    $updated = Get-EvaShortcutIconLocation -Executable $newExe
+    [ordered]@{ readOnly = $readOnly; createdDuringVerify = $createdDuringVerify; initial = $initial; updated = $updated } |
+      ConvertTo-Json -Compress
+  `;
+  const result = spawnSync("powershell.exe", [
+    "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-EncodedCommand",
+    Buffer.from(script, "utf16le").toString("base64"),
+  ], {
+    cwd: root, env: { ...process.env, LOCALAPPDATA: temporaryRoot },
+    encoding: "utf8", windowsHide: true, timeout: 15000,
+  });
+  assert.ifError(result.error);
+  assert.equal(result.status, 0, result.stderr);
+  const icon = path.join(temporaryRoot, "EVACodexSkin", "codex-shortcut.ico");
+  assert.deepEqual(JSON.parse(result.stdout), {
+    readOnly: path.join(oldApp, "ChatGPT.exe") + ",0",
+    createdDuringVerify: false,
+    initial: icon + ",0",
+    updated: icon + ",0",
+  });
+  assert.deepEqual(fs.readFileSync(icon), fs.readFileSync(sourceIcon));
 });
 
 test("默认启动和桌面安装都会准备内置 EVA 素材包", () => {
@@ -232,9 +372,9 @@ test("package 版本与皮肤版本一致", () => {
   const pkg = JSON.parse(read("package.json"));
   const injector = read("codex-skin/injector.mjs");
   const launcher = read("codex-skin/Start-EVA.ps1");
-  assert.equal(pkg.version, "0.4.9");
-  assert.match(injector, /export const SKIN_VERSION = "0\.4\.9"/);
-  assert.match(launcher, /\$SkinVersion = '0\.4\.9'/);
+  assert.equal(pkg.version, "0.4.10");
+  assert.match(injector, /export const SKIN_VERSION = "0\.4\.10"/);
+  assert.match(launcher, /\$SkinVersion = '0\.4\.10'/);
 });
 
 test("项目版权以 HamizDev 为主且不保留旧上游声明", () => {
