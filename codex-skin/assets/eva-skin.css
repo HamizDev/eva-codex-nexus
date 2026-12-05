@@ -727,6 +727,35 @@ html[data-eva-skin] [role="dialog"] {
   border-top: 3px solid var(--eva-accent-strong) !important;
 }
 
+html[data-eva-skin] [data-codex-approval-surface="true"] {
+  background: var(--eva-panel) !important;
+  border-color: var(--eva-border-strong) !important;
+  color: var(--eva-text) !important;
+}
+
+html[data-eva-skin] [data-codex-approval-surface="true"] .bg-surface-tertiary.text-size-code {
+  background-color: var(--eva-code) !important;
+  color: var(--eva-text) !important;
+  box-shadow: inset 0 0 0 1px var(--eva-code-border);
+}
+
+html[data-eva-skin] [data-codex-approval-surface="true"] button[data-color="primary"][data-variant="solid"] {
+  --button-background-color: var(--eva-accent);
+  --button-background-color-hover: color-mix(in srgb, var(--eva-accent) 92%, black);
+  --button-background-color-active: color-mix(in srgb, var(--eva-accent) 84%, black);
+  --button-ring-color: var(--eva-accent);
+  color: var(--eva-on-accent) !important;
+}
+
+html[data-eva-skin] [data-codex-approval-surface="true"]
+  button[data-color="primary"][data-variant="solid"] :is(span, kbd) {
+  color: inherit !important;
+}
+
+html[data-eva-skin] [data-codex-approval-surface="true"] button:focus-visible {
+  outline-color: var(--eva-accent) !important;
+}
+
 html[data-eva-skin] :is([role="menuitem"], [role="option"]):hover,
 html[data-eva-skin] :is([role="menuitem"], [role="option"])[data-highlighted] {
   background: color-mix(in srgb, var(--eva-accent) 14%, transparent) !important;

@@ -696,6 +696,20 @@ test("皮肤 CSS 使用稳定选择器并禁用远程资源", () => {
   assert.ok(!/url\(\s*https?:/i.test(evaBootCss));
 });
 
+test("原生命令审批卡保留独立的实底和确认按钮配色", () => {
+  const css = fs.readFileSync(path.join(root, "assets", "eva-skin.css"), "utf8");
+  const surface = /\[data-codex-approval-surface="true"\]/;
+  const card = css.match(new RegExp(`${surface.source}\\s*\\{([^}]+)\\}`))?.[1] ?? "";
+  const preview = css.match(new RegExp(`${surface.source}\\s+\\.bg-surface-tertiary\\.text-size-code\\s*\\{([^}]+)\\}`))?.[1] ?? "";
+  const primary = String.raw`button\[data-color="primary"\]\[data-variant="solid"\]`;
+  const button = css.match(new RegExp(`${surface.source}\\s+${primary}\\s*\\{([^}]+)\\}`))?.[1] ?? "";
+  assert.match(card, /background:\s*var\(--eva-panel\)/);
+  assert.match(preview, /background-color:\s*var\(--eva-code\)/);
+  assert.match(button, /--button-background-color:\s*var\(--eva-accent\)/);
+  assert.match(button, /\bcolor:\s*var\(--eva-on-accent\)\s*!important/);
+  assert.match(css, new RegExp(`${surface.source}\\s+${primary}\\s+:is\\(span, kbd\\)\\s*\\{\\s*color:\\s*inherit\\s*!important`));
+});
+
 test("性能热路径保持合成友好且不强制布局", () => {
   const css = fs.readFileSync(path.join(root, "assets", "eva-skin.css"), "utf8");
   const evaBootCss = fs.readFileSync(path.join(root, "assets", "eva-boot.css"), "utf8");

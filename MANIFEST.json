@@ -30,8 +30,8 @@
     },
     {
       "path": "CHANGELOG.md",
-      "bytes": 40569,
-      "sha256": "2ad98e267389a4ebd061b82952840e974d36439e193852ad5d275fe22f7c712d"
+      "bytes": 40737,
+      "sha256": "93e2f5e8e31ed186db205836263b20dd3028a79723c59b402f072a5e15599877"
     },
     {
       "path": "CONTRIBUTING.md",
@@ -145,8 +145,8 @@
     },
     {
       "path": "codex-skin/assets/eva-skin.css",
-      "bytes": 67165,
-      "sha256": "bac6e9abad4bb41b4fc29af68aee7d4d059d7ad59a522498a1cfd78f2b939d53"
+      "bytes": 68302,
+      "sha256": "65cdd151975e0fde07e3bb83efb59089eec10ca9eaef5568a805cdac7d188c18"
     },
     {
       "path": "codex-skin/assets/linework.svg",
@@ -190,8 +190,8 @@
     },
     {
       "path": "codex-skin/tests/injector.test.mjs",
-      "bytes": 46113,
-      "sha256": "c910efdfcad6b72ffbafe4f81ec8b3713c0ad14123286d326e5e11e690315bc5"
+      "bytes": 47155,
+      "sha256": "5720ac4b97d8e801228f4cf575b80b9269bfcf03673b54299d0abe05210b7975"
     },
     {
       "path": "codex-skin/tests/launcher.test.mjs",
