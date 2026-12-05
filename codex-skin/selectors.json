@@ -1,11 +1,11 @@
 {
   "schema": "eva-codex-skin-selectors/1",
   "verifiedAgainst": {
-    "codexVersion": "26.1123.12889.0",
+    "codexVersion": "26.1201.5006.0",
     "platform": "windows",
-    "renderer": "Chromium 158.0.8127.89",
-    "date": "2026-12-03",
-    "note": "在 26.1123.12889.0 的独立 Store 窗口验证两套皮肤、顶部菜单、侧栏和输入框。主区验证优先使用可见的 Codex 工作区。"
+    "renderer": "Chromium 158.0.8127.108",
+    "date": "2026-12-05",
+    "note": "在 26.1201.5006.0 的独立 Store 窗口验证两套皮肤、菜单、侧栏、输入框和官方账户用量。"
   },
   "selectors": {
     "shellMain": "main:is(.main-surface, [data-app-shell-main-surface], [class*=\"_MainContentSurface_\"])",

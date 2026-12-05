@@ -183,6 +183,33 @@ function installEvaSkinUi(config) {
       groupStartup: "啟動與聲音",
       groupPreview: "語音試聽",
       groupVisual: "外觀與輸出",
+      groupUsage: "帳戶用量",
+      usageRefresh: "重新整理",
+      usageLoading: "正在讀取 Codex 用量…",
+      usageUpdated: "更新於 {time}",
+      usageError: "暫時無法讀取用量",
+      usageNoQuota: "目前沒有可顯示的額度",
+      usageNoTokens: "目前沒有可顯示的 Token 統計",
+      usageDays: "{count} 天額度",
+      usageHours: "{count} 小時額度",
+      usageMinutes: "{count} 分鐘額度",
+      usageWindow: "額度窗口",
+      usageRemaining: "剩餘 {percent}%",
+      usageResetAt: "{time} 重置",
+      usageLatestDay: "最近一日 · {date}",
+      usageTotal: "累計 Token",
+      threadTokens: "本會話 {value} Token",
+      threadCache: "快取命中 {value}",
+      usageDetails: "用量詳情",
+      usageClose: "關閉用量詳情",
+      usageContext: "上下文視窗",
+      usageContextMissing: "暫無上下文資料",
+      usageContextRemaining: "剩餘 {percent}",
+      usageThread: "本會話",
+      usageThreadInput: "輸入 Token",
+      usageThreadOutput: "輸出 Token",
+      usageThreadCache: "快取命中率",
+      usageSubscription: "官方訂閱",
       languageAria: "介面語言",
       boot: "開機動畫",
       bootHint: "下次啟動時播放駕駛員選擇與 NERV 序列；在應用內換膚時不播放",
@@ -250,6 +277,33 @@ function installEvaSkinUi(config) {
       groupStartup: "启动与声音",
       groupPreview: "语音试听",
       groupVisual: "外观与输出",
+      groupUsage: "账户用量",
+      usageRefresh: "刷新",
+      usageLoading: "正在读取 Codex 用量…",
+      usageUpdated: "更新于 {time}",
+      usageError: "暂时无法读取用量",
+      usageNoQuota: "当前没有可显示的额度",
+      usageNoTokens: "当前没有可显示的 Token 统计",
+      usageDays: "{count} 天额度",
+      usageHours: "{count} 小时额度",
+      usageMinutes: "{count} 分钟额度",
+      usageWindow: "额度窗口",
+      usageRemaining: "剩余 {percent}%",
+      usageResetAt: "{time} 重置",
+      usageLatestDay: "最近一日 · {date}",
+      usageTotal: "累计 Token",
+      threadTokens: "本会话 {value} Token",
+      threadCache: "缓存命中 {value}",
+      usageDetails: "用量详情",
+      usageClose: "关闭用量详情",
+      usageContext: "上下文窗口",
+      usageContextMissing: "暂无上下文数据",
+      usageContextRemaining: "剩余 {percent}",
+      usageThread: "本会话",
+      usageThreadInput: "输入 Token",
+      usageThreadOutput: "输出 Token",
+      usageThreadCache: "缓存命中率",
+      usageSubscription: "官方订阅",
       languageAria: "界面语言",
       boot: "开机动画",
       bootHint: "下次启动时播放驾驶员选择与 NERV 序列；在应用内换肤时不播放",
@@ -317,6 +371,33 @@ function installEvaSkinUi(config) {
       groupStartup: "起動とサウンド",
       groupPreview: "ボイス試聴",
       groupVisual: "外観と出力",
+      groupUsage: "アカウント使用量",
+      usageRefresh: "更新",
+      usageLoading: "Codex の使用量を取得中…",
+      usageUpdated: "{time} 更新",
+      usageError: "使用量を取得できませんでした",
+      usageNoQuota: "利用上限のデータがありません",
+      usageNoTokens: "トークン使用量のデータがありません",
+      usageDays: "{count} 日間の上限",
+      usageHours: "{count} 時間の上限",
+      usageMinutes: "{count} 分間の上限",
+      usageWindow: "利用上限",
+      usageRemaining: "残り {percent}%",
+      usageResetAt: "{time} にリセット",
+      usageLatestDay: "直近の使用量 · {date}",
+      usageTotal: "累計トークン",
+      threadTokens: "この会話 {value} トークン",
+      threadCache: "キャッシュヒット {value}",
+      usageDetails: "使用量の詳細",
+      usageClose: "使用量の詳細を閉じる",
+      usageContext: "コンテキストウィンドウ",
+      usageContextMissing: "コンテキストの記録がありません",
+      usageContextRemaining: "残り {percent}",
+      usageThread: "この会話",
+      usageThreadInput: "入力トークン",
+      usageThreadOutput: "出力トークン",
+      usageThreadCache: "キャッシュヒット率",
+      usageSubscription: "サブスクリプション",
       languageAria: "表示言語",
       boot: "起動アニメーション",
       bootHint: "次回起動時にパイロット選択と NERV シーケンスを再生；アプリ内のテーマ切り替えでは再生しません",
@@ -384,6 +465,33 @@ function installEvaSkinUi(config) {
       groupStartup: "STARTUP & AUDIO",
       groupPreview: "VOICE PREVIEW",
       groupVisual: "APPEARANCE & OUTPUT",
+      groupUsage: "ACCOUNT USAGE",
+      usageRefresh: "Refresh",
+      usageLoading: "Reading Codex usage…",
+      usageUpdated: "Updated at {time}",
+      usageError: "Usage is temporarily unavailable",
+      usageNoQuota: "No quota windows available",
+      usageNoTokens: "No token counts available",
+      usageDays: "{count}-day limit",
+      usageHours: "{count}-hour limit",
+      usageMinutes: "{count}-minute limit",
+      usageWindow: "Quota window",
+      usageRemaining: "{percent}% remaining",
+      usageResetAt: "Resets {time}",
+      usageLatestDay: "Latest day · {date}",
+      usageTotal: "Lifetime tokens",
+      threadTokens: "{value} thread tokens",
+      threadCache: "Cache hit {value}",
+      usageDetails: "Usage details",
+      usageClose: "Close usage details",
+      usageContext: "Context window",
+      usageContextMissing: "Context usage unavailable",
+      usageContextRemaining: "{percent} remaining",
+      usageThread: "This conversation",
+      usageThreadInput: "Input tokens",
+      usageThreadOutput: "Output tokens",
+      usageThreadCache: "Cache hit rate",
+      usageSubscription: "Subscription",
       languageAria: "Interface language",
       boot: "Boot animation",
       bootHint: "Play the pilot selection and NERV sequence on next launch; not replayed when switching themes in-app",
@@ -520,9 +628,15 @@ function installEvaSkinUi(config) {
   }
 
   const options = loadOptions();
+  const composerUsage = installEvaComposerUsage({
+    overlay,
+    t,
+    locale: () => options.locale,
+    onOpen: () => closePanel(),
+  });
   const drivers = [
-    { id: "asuka", unit: "02", nameKey: "driverAsuka", en: "ASUKA", head: "asukaHead", portrait: "asukaPortrait", pick: "asukaPickVoice" },
-    { id: "rei", unit: "00", nameKey: "driverRei", en: "REI", head: "reiHead", portrait: "reiPortrait", pick: "reiPickVoice" },
+    { id: "asuka", unit: "02", nameKey: "driverAsuka", head: "asukaHead", portrait: "asukaPortrait", pick: "asukaPickVoice" },
+    { id: "rei", unit: "00", nameKey: "driverRei", head: "reiHead", portrait: "reiPortrait", pick: "reiPickVoice" },
   ];
   const previewSpecs = [
     { id: "boot", labelKey: "previewBoot", detailKey: "previewBootHint" },
@@ -560,6 +674,7 @@ function installEvaSkinUi(config) {
   panel.id = "eva-codex-skin-settings";
   panel.className = "eva-config-panel";
   panel.hidden = true;
+  panel.inert = true;
   panel.tabIndex = -1;
   panel.setAttribute("role", "region");
   panel.setAttribute("aria-label", t("panelAria"));
@@ -614,6 +729,7 @@ function installEvaSkinUi(config) {
   let panelLeft = null;
   let panelTop = null;
   let dragState = null;
+  const compactPanel = window.matchMedia("(max-width: 760px)");
   if (packVersion) packNode.textContent = `EVA THEME ${packVersion}${packCommit ? " / " + packCommit : ""}`;
   else packNode.textContent = t("packUnavailable");
 
@@ -630,6 +746,7 @@ function installEvaSkinUi(config) {
     group.mark.textContent = next ? "−" : "+";
     if (next) openGroupKey = group.key;
     else if (openGroupKey === group.key) openGroupKey = null;
+    if (!next && group.key === "groupUsage") accountUsage.cancel();
     if (panelOpen && panelLeft !== null && panelTop !== null) {
       requestAnimationFrame(() => {
         if (panelOpen) setPanelPosition(panelLeft, panelTop);
@@ -811,12 +928,15 @@ function installEvaSkinUi(config) {
       driver: t(driver.nameKey),
       unit: driver.unit,
     }));
-    const face = document.createElement("span");
-    face.className = "eva-config-face";
-    face.style.setProperty("--eva-config-face", hasMedia(driver.head) ? `url("${media[driver.head]}")` : "none");
+    if (hasMedia(driver.head)) {
+      const face = document.createElement("span");
+      face.className = "eva-config-face";
+      face.style.setProperty("--eva-config-face", `url("${media[driver.head]}")`);
+      button.append(face);
+    }
     const copy = document.createElement("span");
-    copy.innerHTML = `<b>${driver.unit}</b><small>${driver.en}</small>`;
-    button.append(face, copy);
+    copy.innerHTML = `<b>${driver.unit}</b><small></small>`;
+    button.append(copy);
     button.addEventListener("click", () => {
       const changed = currentDriver !== driver.id;
       if (setDriver) setDriver(driver.id);
@@ -858,6 +978,15 @@ function installEvaSkinUi(config) {
   pilotGroup.content.appendChild(languageRow);
 
   languageLabel.textContent = t("languageAria");
+
+  const usageGroup = addGroup("groupUsage");
+  const accountUsage = createEvaAccountUsagePanel(t, () => options.locale, () => {
+    if (panelOpen && usageGroup.open) requestAnimationFrame(onResize);
+  });
+  usageGroup.content.appendChild(accountUsage.element);
+  usageGroup.toggle.addEventListener("click", () => {
+    if (usageGroup.open) accountUsage.refresh();
+  });
 
   const bootGroup = addGroup("groupStartup");
   addSwitch(
@@ -938,11 +1067,12 @@ function installEvaSkinUi(config) {
     panel.lang = locale;
     panel.setAttribute("aria-label", t("panelAria"));
     settingsButton.setAttribute("aria-label", t("settingsAria"));
+    settingsButton.title = t("settingsAria");
     panelTitle.textContent = t("panelTitle");
     panelSubtitle.textContent = t("panelSubtitle");
     closeButton.setAttribute("aria-label", t("close"));
     closeButton.title = `${t("close")} (Esc)`;
-    panelHead.title = t("dragHint");
+    panelHead.title = compactPanel.matches ? "" : t("dragHint");
     resetButton.textContent = t("reset");
     languageLabel.textContent = t("languageAria");
     languageGroup.setAttribute("aria-label", t("languageAria"));
@@ -975,8 +1105,11 @@ function installEvaSkinUi(config) {
       button.innerHTML = `<b>${t(spec.labelKey)}</b><small>${t(spec.detailKey)}</small>`;
     });
     for (const driver of drivers) {
-      pilotButtons.get(driver.id)?.setAttribute("aria-label", t("switchToDriver", {
-        driver: t(driver.nameKey),
+      const button = pilotButtons.get(driver.id);
+      const name = t(driver.nameKey);
+      button.querySelector("small").textContent = name;
+      button.setAttribute("aria-label", t("switchToDriver", {
+        driver: name,
         unit: driver.unit,
       }));
     }
@@ -986,6 +1119,8 @@ function installEvaSkinUi(config) {
     tpsHud.setAttribute("aria-label", t("tpsAria"));
     tpsHud.title = t("tpsTitle");
     clockHud.title = t("clockHint");
+    accountUsage.paint();
+    composerUsage.paint();
     refresh();
     if (panelOpen && panelLeft !== null && panelTop !== null) {
       requestAnimationFrame(() => {
@@ -1414,26 +1549,33 @@ function installEvaSkinUi(config) {
 
   function openPanel() {
     if (panelOpen || disposed) return;
+    composerUsage.close();
     if (panelCloseTimer) {
       clearTimeout(panelCloseTimer);
       panelCloseTimer = null;
     }
     panelOpen = true;
     panel.hidden = false;
+    panel.inert = false;
     overlay.classList.add("has-config-open");
     settingsButton.setAttribute("aria-expanded", "true");
     refresh();
+    if (usageGroup.open) accountUsage.refresh();
     if (panelLeft !== null && panelTop !== null) setPanelPosition(panelLeft, panelTop);
     requestAnimationFrame(() => {
       if (panelOpen) panel.classList.add("is-open");
     });
     const selected = panel.querySelector('[data-eva-ui-driver][aria-pressed="true"]');
-    (selected || panel.querySelector(".eva-config-close"))?.focus?.({ preventScroll: true });
+    const openGroup = groupNodes.find((group) => group.open);
+    const focusTarget = openGroup?.key === "groupPilot" && selected ? selected : openGroup?.toggle || closeButton;
+    focusTarget.focus({ preventScroll: true });
   }
 
   function closePanel(restoreFocus = false) {
     if (!panelOpen) return;
     panelOpen = false;
+    panel.inert = true;
+    accountUsage.cancel();
     panel.classList.remove("is-open");
     overlay.classList.remove("has-config-open");
     settingsButton.setAttribute("aria-expanded", "false");
@@ -1509,7 +1651,7 @@ function installEvaSkinUi(config) {
   };
   const canDragPanel = () => (
     panelOpen &&
-    !window.matchMedia("(max-width: 760px)").matches
+    !compactPanel.matches
   );
   const onDragStart = (event) => {
     if (!canDragPanel() || event.button !== 0 || event.target.closest("button")) return;
@@ -1547,8 +1689,10 @@ function installEvaSkinUi(config) {
     } catch {}
   };
   const onResize = () => {
+    composerUsage.paint();
+    panelHead.title = compactPanel.matches ? "" : t("dragHint");
     if (!panelOpen || panelLeft === null || panelTop === null) return;
-    if (window.matchMedia("(max-width: 760px)").matches) return;
+    if (compactPanel.matches) return;
     setPanelPosition(panelLeft, panelTop);
   };
   const onDriverChange = (event) => {
@@ -1622,6 +1766,7 @@ function installEvaSkinUi(config) {
 
   function refreshSkinMarkers() {
     if (disposed) return;
+    composerUsage.refresh();
     const applicationMenuBar = document.querySelector(
       '[role="menubar"], [class*="ApplicationMenuTopBar-"]',
     );
@@ -1929,6 +2074,8 @@ function installEvaSkinUi(config) {
   const cleanup = () => {
     if (disposed) return;
     disposed = true;
+    accountUsage.cancel();
+    composerUsage.cleanup();
     stopAudio();
     stopTyping();
     stopTps();
@@ -1981,5 +2128,5 @@ function installEvaSkinUi(config) {
     } catch {}
   };
 
-  return { open: openPanel, close: closePanel, refresh, cleanup };
+  return { open: openPanel, close: closePanel, refresh, cleanup, composerUsage };
 }

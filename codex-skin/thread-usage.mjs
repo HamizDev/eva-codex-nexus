@@ -1,0 +1,272 @@
+import { open, realpath, stat } from "node:fs/promises";
+import path from "node:path";
+
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const TAIL_LIMIT = 2 * 1024 * 1024;
+const READ_CHUNK = 32 * 1024;
+const CACHE_LIMIT = 24;
+const MAX_HEADER_BYTES = 64 * 1024;
+
+function isWithin(child, root) {
+  const relative = path.relative(root, child);
+  return relative !== "" && relative !== ".." && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative);
+}
+
+function hasParentSegment(value) {
+  return value.split(/[\\/]+/).includes("..");
+}
+
+function normalizeExtendedWindowsPath(value) {
+  if (process.platform !== "win32") return value;
+  if (/^\\\\\?\\[a-z]:\\/i.test(value)) return value.slice(4);
+  if (/^\\\\\?\\unc\\/i.test(value)) return `\\\\${value.slice(8)}`;
+  return value;
+}
+
+function fileSignature(details) {
+  return `${details.size}:${details.mtimeMs}:${details.ctimeMs}:${details.ino ?? ""}`;
+}
+
+function safeCount(value) {
+  return Number.isSafeInteger(value) && value >= 0 ? value : null;
+}
+
+function usageFromLine(line) {
+  if (!/"type"\s*:\s*"event_msg"/.test(line) || !/"type"\s*:\s*"token_count"/.test(line)) return null;
+  let record;
+  try {
+    record = JSON.parse(line);
+  } catch {
+    return null;
+  }
+
+  if (record?.type !== "event_msg" || record?.payload?.type !== "token_count") return null;
+  const info = record.payload.info;
+  const totals = info?.total_token_usage;
+  const totalTokens = safeCount(totals?.total_tokens);
+  if (totalTokens === null) return null;
+
+  const usage = {
+    totalTokens,
+    inputTokens: safeCount(totals?.input_tokens),
+    cachedInputTokens: safeCount(totals?.cached_input_tokens),
+  };
+  const outputTokens = safeCount(totals?.output_tokens);
+  if (outputTokens !== null) usage.outputTokens = outputTokens;
+
+  const contextUsedTokens = safeCount(info?.last_token_usage?.total_tokens);
+  const contextWindowTokens = safeCount(info?.model_context_window);
+  if (contextUsedTokens !== null && contextWindowTokens !== null && contextWindowTokens > 0) {
+    usage.contextUsedTokens = contextUsedTokens;
+    usage.contextWindowTokens = contextWindowTokens;
+  }
+  return usage;
+}
+
+function copyUsage(value) {
+  return value === null ? null : { ...value };
+}
+
+async function readAt(handle, position, length) {
+  if (length <= 0) return Buffer.alloc(0);
+  const buffer = Buffer.allocUnsafe(length);
+  let offset = 0;
+  while (offset < length) {
+    const result = await handle.read(buffer, offset, length - offset, position + offset);
+    if (result.bytesRead <= 0) return null;
+    offset += result.bytesRead;
+  }
+  return buffer;
+}
+
+async function readFirstLine(handle, size) {
+  const length = Math.min(size, MAX_HEADER_BYTES);
+  const buffer = await readAt(handle, 0, length);
+  if (buffer === null) return null;
+
+  const newline = buffer.indexOf(0x0a);
+  if (newline < 0 && size > length) return null;
+  let line = buffer.subarray(0, newline < 0 ? buffer.length : newline).toString("utf8");
+  if (line.charCodeAt(0) === 0xfeff) line = line.slice(1);
+  return line.endsWith("\r") ? line.slice(0, -1) : line;
+}
+
+async function readLatestUsage(handle, size) {
+  const start = Math.max(0, size - TAIL_LIMIT);
+  let carry = Buffer.alloc(0);
+  let discardingPartialTail = size > 0;
+  let firstChunk = true;
+  for (let end = size; end > start;) {
+    const chunkStart = Math.max(start, end - READ_CHUNK);
+    const chunk = await readAt(handle, chunkStart, end - chunkStart);
+    if (chunk === null) return null;
+    let bytes = Buffer.concat([chunk, carry]);
+    end = chunkStart;
+
+    if (firstChunk) {
+      firstChunk = false;
+      discardingPartialTail = bytes[bytes.length - 1] !== 0x0a;
+    }
+    if (discardingPartialTail) {
+      const lastNewline = bytes.lastIndexOf(0x0a);
+      if (lastNewline < 0) {
+        carry = Buffer.alloc(0);
+        discardingPartialTail = true;
+        continue;
+      }
+      bytes = bytes.subarray(0, lastNewline + 1);
+      discardingPartialTail = false;
+    }
+
+    const lines = [];
+    let lineStart = 0;
+    for (let newline = bytes.indexOf(0x0a); newline >= 0; newline = bytes.indexOf(0x0a, lineStart)) {
+      lines.push(bytes.subarray(lineStart, newline));
+      lineStart = newline + 1;
+    }
+    for (let index = lines.length - 1; index >= (chunkStart === 0 ? 0 : 1); index -= 1) {
+      const lineBytes = lines[index].at(-1) === 0x0d ? lines[index].subarray(0, -1) : lines[index];
+      if (!lineBytes.length) continue;
+      const usage = usageFromLine(lineBytes.toString("utf8"));
+      if (usage) return usage;
+    }
+
+    // Keep the leftmost unfinished line together with its delimiter so the
+    // preceding chunk can complete it on the next iteration.
+    if (chunkStart === 0) {
+      carry = Buffer.alloc(0);
+    } else {
+      const firstNewline = bytes.indexOf(0x0a);
+      carry = firstNewline < 0 ? bytes : bytes.subarray(0, firstNewline + 1);
+    }
+  }
+  return null;
+}
+
+function headerMatches(line, threadId) {
+  if (!line) return { found: false, valid: true };
+  let record;
+  try {
+    record = JSON.parse(line);
+  } catch {
+    // A damaged header must not be trusted as a valid legacy header.
+    const looksLikeSessionMeta = /["']type["']\s*:\s*["']session_meta["']/.test(line);
+    return { found: looksLikeSessionMeta, valid: !looksLikeSessionMeta };
+  }
+
+  if (record?.type !== "session_meta") return { found: false, valid: true };
+  const id = record?.payload?.id;
+  return {
+    found: true,
+    valid: typeof id === "string" && UUID_PATTERN.test(id) && id.toLowerCase() === threadId.toLowerCase(),
+  };
+}
+
+function basenameMatches(filePath, threadId) {
+  const name = path.basename(filePath, path.extname(filePath)).toLowerCase();
+  const id = threadId.toLowerCase();
+  return name === id || name.endsWith(`-${id}`);
+}
+
+/**
+ * Creates a bounded, read-only reader for a single thread's Codex rollout.
+ * The returned function accepts only current-thread metadata paths under the
+ * Codex sessions directories and returns the newest cumulative token snapshot
+ * with the current context usage and limit when both are reported.
+ */
+export function createThreadUsageReader(codexHome) {
+  const cache = new Map();
+  const validHome = typeof codexHome === "string" && path.isAbsolute(codexHome);
+  const homePath = validHome ? path.resolve(codexHome) : null;
+  const homePromise = validHome
+    ? (async () => {
+      let realHome;
+      try {
+        realHome = await realpath(homePath);
+      } catch {
+        return null;
+      }
+      return realHome;
+    })()
+    : Promise.resolve(null);
+  const cachedRoots = new Map();
+
+  async function allowedRoots() {
+    const realHome = await homePromise;
+    if (!realHome) return { home: null, roots: [] };
+
+    for (const folder of ["sessions", "archived_sessions"]) {
+      if (!cachedRoots.has(folder)) {
+        try {
+          const candidate = await realpath(path.join(realHome, folder));
+          if (isWithin(candidate, realHome)) cachedRoots.set(folder, candidate);
+        } catch {
+          // Retry on a later call: first-run Codex homes may not have logs yet.
+        }
+      }
+    }
+    return { home: realHome, roots: [...cachedRoots.values()] };
+  }
+
+  return async function readCurrentThreadUsage(filePath, threadId) {
+    if (typeof filePath !== "string") return null;
+    const normalizedPath = normalizeExtendedWindowsPath(filePath);
+    if (!path.isAbsolute(normalizedPath) || hasParentSegment(normalizedPath)) return null;
+    if (typeof threadId !== "string" || !UUID_PATTERN.test(threadId)) return null;
+    if (path.extname(normalizedPath).toLowerCase() !== ".jsonl") return null;
+
+    let handle;
+    try {
+      const { home, roots } = await allowedRoots();
+      if (!home || roots.length === 0) return null;
+
+      const requestedPath = path.resolve(normalizedPath);
+      const requestedName = path.basename(requestedPath);
+      if (!/^rollout-.+\.jsonl$/i.test(requestedName)) return null;
+      const lexicalRoots = [path.join(homePath, "sessions"), path.join(homePath, "archived_sessions")];
+      if (!lexicalRoots.some((root) => isWithin(requestedPath, root))) return null;
+
+      const realFile = await realpath(requestedPath);
+      if (path.extname(realFile).toLowerCase() !== ".jsonl") return null;
+      if (!roots.some((root) => isWithin(realFile, root))) return null;
+
+      const details = await stat(realFile);
+      if (!details.isFile() || !Number.isSafeInteger(details.size) || details.size < 0) return null;
+
+      const key = `${process.platform === "win32" ? realFile.toLowerCase() : realFile}\0${threadId.toLowerCase()}`;
+      const signature = fileSignature(details);
+      const cached = cache.get(key);
+      if (cached?.signature === signature) {
+        cache.delete(key);
+        cache.set(key, cached);
+        return copyUsage(cached.value);
+      }
+
+      handle = await open(realFile, "r");
+      const openedDetails = await handle.stat();
+      if (!openedDetails.isFile() || fileSignature(openedDetails) !== signature) return null;
+
+      const firstLine = await readFirstLine(handle, details.size);
+      if (firstLine === null) return null;
+      const identity = headerMatches(firstLine, threadId);
+      if (!identity.valid || (!identity.found && !basenameMatches(realFile, threadId))) return null;
+
+      const value = await readLatestUsage(handle, details.size);
+
+      const finalDetails = await handle.stat();
+      if (fileSignature(finalDetails) !== signature) return null;
+
+      cache.set(key, { signature, value });
+      while (cache.size > CACHE_LIMIT) cache.delete(cache.keys().next().value);
+      return copyUsage(value);
+    } catch {
+      return null;
+    } finally {
+      try {
+        await handle?.close();
+      } catch {
+        // Ignore close errors after a read failure.
+      }
+    }
+  };
+}

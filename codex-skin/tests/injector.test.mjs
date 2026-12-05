@@ -66,14 +66,14 @@ test("主题与 payload 版本稳定且可切换", () => {
   assert.equal(isDriver("asuka"), true);
   assert.equal(isDriver("rei"), true);
   assert.equal(isDriver("system"), false);
-  assert.equal(SKIN_VERSION, "0.4.11");
+  assert.equal(SKIN_VERSION, "0.4.12");
   const asuka = loadPayload("asuka");
   const rei = loadPayload("rei");
   assert.equal(asuka.driver, "asuka");
   assert.equal(rei.driver, "rei");
   assert.notEqual(asuka.revision, rei.revision);
-  assert.match(asuka.source, /EVA-02 \/\/ NEXUS LINK/);
-  assert.match(rei.source, /EVA-00 \/\/ NEXUS LINK/);
+  assert.match(asuka.source, /eva-unit/);
+  assert.match(rei.source, /eva-unit/);
   assert.match(asuka.source, /pointer-events/);
   assert.match(asuka.source, /eva-codex-skin-driver-v1/);
   assert.match(asuka.source, /dataset\.evaUiDriver = driver\.id/);
@@ -84,6 +84,11 @@ test("主题与 payload 版本稳定且可切换", () => {
   assert.match(asuka.source, /installEvaSkinUi/);
   assert.match(asuka.source, /eva-codex-skin-options-v1/);
   assert.match(asuka.source, /eva-config-panel/);
+  assert.match(asuka.source, /groupUsage/);
+  assert.match(asuka.source, /account\/rateLimits\/read/);
+  assert.match(asuka.source, /account\/usage\/read/);
+  assert.match(asuka.source, /eva-composer-usage/);
+  assert.match(asuka.source, /composerUsageTarget/);
   assert.match(asuka.source, /eva-portrait/);
   assert.match(asuka.source, /approvalVoice: false/);
   assert.match(asuka.source, /completeVoice: false/);
@@ -273,8 +278,10 @@ test("EVA 主题素材包按清单校验并生成本地启动序列", () => {
     assert.match(payload.source, /data:audio\/mpeg;base64,/);
     assert.match(
       payload.source,
-      /root\.dataset\.evaPlatform\s*=\s*"windowControlsOverlay" in navigator/,
+      /windowControls\?\.visible \? "win32-wco" : "other"/,
     );
+    assert.match(payload.source, /windowControls\?\.addEventListener\("geometrychange", syncWindowControls\)/);
+    assert.match(payload.source, /windowControls\?\.removeEventListener\("geometrychange", syncWindowControls\)/);
     for (const fragment of [
       "eva-boot-layer",
       "dataset.phase",
@@ -697,6 +704,7 @@ test("性能热路径保持合成友好且不强制布局", () => {
   assert.ok(!css.includes("backdrop-filter"));
   assert.doesNotMatch(css, /mix-blend-mode:\s*(?:soft-light|multiply|screen|overlay)/i);
   assert.ok(!css.includes(":has("), "style invalidation hot path must not use :has()");
+  assert.doesNotMatch(css, /html\[data-eva-skin\]\s+\*(?=[:,\s{])/i);
   assert.match(css, /@keyframes eva-skin-scan\s*\{[\s\S]*?translate3d\(0,\s*130vh,\s*0\)/i);
   const isVisibleStart = ui.indexOf("function isVisible(node)");
   const isVisibleEnd = ui.indexOf("function bootOverlayActive()", isVisibleStart);
@@ -975,8 +983,8 @@ test("主题资源不包含角色图片或远程引用", () => {
 test("选择器合同保留稳定锚点", () => {
   const selectors = JSON.parse(fs.readFileSync(path.join(root, "selectors.json"), "utf8"));
   assert.equal(selectors.schema, "eva-codex-skin-selectors/1");
-  assert.equal(selectors.verifiedAgainst.codexVersion, "26.1123.12889.0");
-  assert.equal(selectors.verifiedAgainst.renderer, "Chromium 158.0.8127.89");
+  assert.equal(selectors.verifiedAgainst.codexVersion, "26.1201.5006.0");
+  assert.equal(selectors.verifiedAgainst.renderer, "Chromium 158.0.8127.108");
   assert.equal(selectors.selectors.sidebar, "aside.app-shell-left-panel");
   assert.equal(
     selectors.selectors.applicationMenuBar,

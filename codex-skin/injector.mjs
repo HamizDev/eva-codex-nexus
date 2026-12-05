@@ -5,8 +5,9 @@ import fsp from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { createThreadUsageReader } from "./thread-usage.mjs";
 
-export const SKIN_VERSION = "0.4.11";
+export const SKIN_VERSION = "0.4.12";
 export const SKIN_ID = "eva-codex-skin";
 export const DEFAULT_PORT = 9345;
 export const EXACT_MAIN_URL = "app://-/index.html";
@@ -18,7 +19,9 @@ const ASSETS = path.join(__dirname, "assets");
 const SELECTOR_FILE = path.join(__dirname, "selectors.json");
 const SELECTORS = JSON.parse(fs.readFileSync(SELECTOR_FILE, "utf8"));
 const SELECTOR_MAP = SELECTORS.selectors;
-const SKIN_UI_RUNTIME = fs.readFileSync(path.join(ASSETS, "skin-ui.js"), "utf8");
+const SKIN_UI_RUNTIME = ["usage.js", "skin-ui.js"]
+  .map((file) => fs.readFileSync(path.join(ASSETS, file), "utf8"))
+  .join("\n");
 const STYLE_ID = "eva-codex-skin-style";
 const OVERLAY_ID = "eva-codex-skin-overlay";
 const BOOT_ID = "eva-codex-skin-boot";
@@ -2175,10 +2178,15 @@ export function buildInstallSource({
       navigator.userAgent ||
       ""
     );
-    root.dataset.evaPlatform =
-      "windowControlsOverlay" in navigator && /Windows/i.test(platformText)
-        ? "win32-wco"
-        : "other";
+    const windowControls = /Windows|^Win(?:32|64)$/i.test(platformText)
+      ? navigator.windowControlsOverlay
+      : null;
+    const syncWindowControls = () => {
+      const platform = windowControls?.visible ? "win32-wco" : "other";
+      if (root.dataset.evaPlatform !== platform) root.dataset.evaPlatform = platform;
+    };
+    syncWindowControls();
+    windowControls?.addEventListener("geometrychange", syncWindowControls);
     if (forceDriverToken) {
       try {
         if (localStorage.getItem(forceDriverTokenKey) !== forceDriverToken) {
@@ -2209,8 +2217,6 @@ export function buildInstallSource({
       '<div class="eva-scan" aria-hidden="true"></div>',
       '<div class="eva-art" aria-hidden="true"></div>',
       '<div class="eva-unit" aria-hidden="true">' + (initialDriver === "rei" ? "00" : "02") + '</div>',
-      '<div class="eva-label" aria-hidden="true">' + (initialDriver === "rei" ? "EVA-00 // NEXUS LINK" : "EVA-02 // NEXUS LINK") + '</div>',
-      '<div class="eva-mark" aria-hidden="true"></div>',
     ].join("");
     (document.body || root).appendChild(overlay);
     let runtime = null;
@@ -2221,13 +2227,7 @@ export function buildInstallSource({
       root.dataset.evaSkinVersion = version;
       root.style.setProperty("--eva-mark", 'url("' + marks[next] + '")');
       const unit = overlay.querySelector(".eva-unit");
-      const label = overlay.querySelector(".eva-label");
       if (unit) unit.textContent = next === "rei" ? "00" : "02";
-      if (label) {
-        label.textContent = next === "rei"
-          ? "EVA-00 // NEXUS LINK"
-          : "EVA-02 // NEXUS LINK";
-      }
       if (runtime) runtime.driver = next;
       if (persist) persistDriver(next);
       try {
@@ -2256,6 +2256,7 @@ export function buildInstallSource({
       }
     }
     const cleanup = () => {
+      windowControls?.removeEventListener("geometrychange", syncWindowControls);
       try { ui?.cleanup?.(); } catch {}
       ui = null;
       try { observer?.disconnect(); } catch {}
@@ -2283,6 +2284,8 @@ export function buildInstallSource({
       version,
       driver: initialDriver,
       setDriver: (next) => applyDriver(next, true),
+      composerUsageTarget: (wait) => ui?.composerUsage.target(wait),
+      publishComposerUsage: (threadId, usage) => ui?.composerUsage.publish(threadId, usage),
       cleanup,
     };
     window[${JSON.stringify(RUNTIME_KEY)}] = runtime;
@@ -2873,6 +2876,21 @@ async function applyOnce(target, current, port, options) {
   }
 }
 
+function createLocalUsageReader() {
+  return createThreadUsageReader(process.env.CODEX_HOME || path.join(os.homedir(), ".codex"));
+}
+
+async function syncComposerUsage(session, target, readUsage) {
+  if (!target) return;
+  const usage = await readUsage(target.filePath, target.threadId);
+  // A rollout can change while being read. Keep this thread's last complete sample.
+  if (!usage) return;
+  if (JSON.stringify(usage) === JSON.stringify(target.snapshot)) return;
+  await session.evaluate(
+    `window[${JSON.stringify(RUNTIME_KEY)}]?.publishComposerUsage?.(${JSON.stringify(target.threadId)}, ${JSON.stringify(usage)})`,
+  );
+}
+
 async function runWatch(options) {
   const stateDir = stateRootFrom(options);
   await fsp.mkdir(stateDir, { recursive: true });
@@ -2887,6 +2905,11 @@ async function runWatch(options) {
   let stamp = driverStamp(stateDir);
   const sessions = new Map();
   const failures = new Map();
+  const readUsage = createLocalUsageReader();
+  const rendererState = `(async () => ({
+    driver: ${buildActiveDriverExpression()},
+    usageTarget: await window[${JSON.stringify(RUNTIME_KEY)}]?.composerUsageTarget?.(),
+  }))()`;
   let stopping = false;
   let lastError = null;
 
@@ -3018,7 +3041,8 @@ async function runWatch(options) {
 
     for (const record of sessions.values()) {
       try {
-        const activeDriver = await record.session.evaluate(buildActiveDriverExpression());
+        const { driver: activeDriver, usageTarget } = await record.session.evaluate(rendererState);
+        await syncComposerUsage(record.session, usageTarget, readUsage);
         if (!isDriver(activeDriver) || activeDriver === driver) continue;
         driver = activeDriver;
         current = loadPayload(driver, {
@@ -3131,10 +3155,17 @@ async function runOnce(options) {
   });
   const targets = (await listTargets(options.port))
     .filter((target) => classifyTarget(target) === "main");
+  const readUsage = createLocalUsageReader();
   const results = [];
   for (const target of targets) {
     try {
       const applied = await applyOnce(target, current, options.port, options);
+      try {
+        const usageTarget = await applied.session.evaluate(
+          `window[${JSON.stringify(RUNTIME_KEY)}]?.composerUsageTarget?.(true)`,
+        );
+        await syncComposerUsage(applied.session, usageTarget, readUsage);
+      } catch {}
       results.push({
         id: target.id,
         title: target.title,
