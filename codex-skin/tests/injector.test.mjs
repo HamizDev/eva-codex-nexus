@@ -66,7 +66,7 @@ test("主题与 payload 版本稳定且可切换", () => {
   assert.equal(isDriver("asuka"), true);
   assert.equal(isDriver("rei"), true);
   assert.equal(isDriver("system"), false);
-  assert.equal(SKIN_VERSION, "0.4.12");
+  assert.equal(SKIN_VERSION, "0.4.13");
   const asuka = loadPayload("asuka");
   const rei = loadPayload("rei");
   assert.equal(asuka.driver, "asuka");
@@ -720,8 +720,8 @@ test("性能热路径保持合成友好且不强制布局", () => {
   assert.ok(!css.includes(":has("), "style invalidation hot path must not use :has()");
   assert.doesNotMatch(css, /html\[data-eva-skin\]\s+\*(?=[:,\s{])/i);
   assert.match(css, /@keyframes eva-skin-scan\s*\{[\s\S]*?translate3d\(0,\s*130vh,\s*0\)/i);
-  const isVisibleStart = ui.indexOf("function isVisible(node)");
-  const isVisibleEnd = ui.indexOf("function bootOverlayActive()", isVisibleStart);
+  const isVisibleStart = ui.indexOf("function isActiveEvaNode(node)");
+  const isVisibleEnd = ui.indexOf("function evaToolbarSpace(", isVisibleStart);
   const isVisibleSource = ui.slice(isVisibleStart, isVisibleEnd);
   assert.ok(isVisibleStart >= 0 && isVisibleEnd > isVisibleStart);
   assert.doesNotMatch(isVisibleSource, /checkVisibility|getBoundingClientRect/);
@@ -790,8 +790,32 @@ test("应用未完成重载后重新挂载启动层，完成标记只在离开�
   );
 });
 
-test("内置浏览器打开时重新定位设置入口且不隐藏设置面板", () => {
+test("顶部工具组在菜单与系统按钮之间留出空间，位置不足时回退", () => {
+  const ui = fs.readFileSync(path.join(root, "assets", "skin-ui.js"), "utf8");
+  const { evaToolbarSpace } = vm.runInNewContext(ui + "\n({ evaToolbarSpace })");
+  const bar = { top: 0, left: 0, right: 1356, height: 36 };
+  const wide = evaToolbarSpace(bar, 318.4, 137, 1356);
+  assert.equal(wide.center, 18);
+  assert.equal(wide.width, 300);
+  assert.equal(wide.right, 149);
+  for (const width of [535, 590, 700, 810]) {
+    const dock = evaToolbarSpace({ ...bar, right: width }, 318.4, 137, width);
+    assert.ok(dock.width >= 32);
+    assert.ok(width - dock.right - dock.width >= 338.4);
+    assert.ok(dock.right > 137);
+  }
+  assert.equal(evaToolbarSpace({ ...bar, right: 500 }, 318.4, 137, 500), null);
+  assert.equal(evaToolbarSpace(bar, 1205, 137, 1356), null);
+  assert.equal(evaToolbarSpace({ ...bar, height: 0 }, 318, 137, 1356), null);
+  assert.equal(evaToolbarSpace(null, 0, 0, 1356), null);
+});
+
+test("内置浏览器与其他右侧标签页避让原生操作并保留设置入口", () => {
   const css = fs.readFileSync(path.join(root, "assets", "eva-skin.css"), "utf8");
+  assert.match(css, /\.has-right-pane :is\(\.eva-portrait, \.eva-art, \.eva-unit\)[^}]*var\(--eva-rail-inset\)/);
+  assert.match(css, /\.has-toolbar-tools \.eva-tools\s*\{[^}]*var\(--eva-tools-right\)/);
+  assert.match(css, /header\[data-app-shell-titlebar="true"\]::before\s*\{[^}]*pointer-events:\s*none/);
+  assert.match(css, /button\.bg-composer-primary\s*\{[^}]*color:\s*var\(--eva-on-accent\)\s*!important/);
   assert.match(
     css,
     /html\[data-eva-skin\]\[data-eva-browser-active\][\s\S]*?\.eva-settings-button\s*\{[\s\S]*?bottom:\s*64px;/i,
@@ -997,8 +1021,11 @@ test("主题资源不包含角色图片或远程引用", () => {
 test("选择器合同保留稳定锚点", () => {
   const selectors = JSON.parse(fs.readFileSync(path.join(root, "selectors.json"), "utf8"));
   assert.equal(selectors.schema, "eva-codex-skin-selectors/1");
-  assert.equal(selectors.verifiedAgainst.codexVersion, "26.1201.5006.0");
-  assert.equal(selectors.verifiedAgainst.renderer, "Chromium 158.0.8127.108");
+  assert.equal(selectors.verifiedAgainst.codexVersion, "26.1209.2770.0");
+  assert.equal(selectors.verifiedAgainst.renderer, "Chromium 159.0.8154.59");
+  assert.match(selectors.selectors.header, /data-app-shell-titlebar/);
+  assert.match(selectors.selectors.runStopButton, /aria-label="Stop generation"/);
+  assert.match(selectors.selectors.queuedAction, /aria-label="Queued message actions"/);
   assert.equal(selectors.selectors.sidebar, "aside.app-shell-left-panel");
   assert.equal(
     selectors.selectors.applicationMenuBar,
@@ -1071,6 +1098,14 @@ test("主内容区查找跳过隐藏的通用 main，并保留可见通用 main 
     closest() {
       return null;
     }
+
+    matches() {
+      return false;
+    }
+
+    querySelectorAll() {
+      return [];
+    }
   }
 
   const hidden = new Main(0, 1298, "hidden");
@@ -1105,6 +1140,74 @@ test("主内容区查找跳过隐藏的通用 main，并保留可见通用 main 
 
   checkMain(new Main(290, 1008), true);
   checkMain(new Main(0, 1298), false);
+});
+
+test("新版 Codex 收起侧栏后仍可探测并提前注入", () => {
+  const { selectors } = JSON.parse(fs.readFileSync(path.join(root, "selectors.json"), "utf8"));
+  const collapsedSelector = '[data-app-shell-frame][data-app-shell-sidebar-open="false"] main[data-app-shell-main-surface][data-codex-history-swipe-page]';
+
+  class Surface {
+    isConnected = true;
+
+    constructor(selectors, visibility = "visible") {
+      this.selectors = selectors;
+      this.visibility = visibility;
+    }
+
+    matches(selector) {
+      return this.selectors.includes(selector);
+    }
+
+    closest() {
+      return null;
+    }
+
+    getBoundingClientRect() {
+      return { width: 1280, height: 720 };
+    }
+  }
+
+  const check = ({ main, sidebar, input = true, alert = null, expected }) => {
+    const generic = new Surface(["main"]);
+    main.querySelectorAll = (selector) => selector === selectors.threadAlert && alert ? [alert] : [];
+    generic.querySelectorAll = () => [];
+    const nodes = [main, generic, sidebar, alert, input && new Surface([selectors.composerInput])].filter(Boolean);
+    const querySelectorAll = (selector) => nodes.filter((node) => node.matches(selector));
+    const context = {
+      document: {
+        documentElement: {},
+        body: {},
+        querySelector: (selector) => querySelectorAll(selector)[0] ?? null,
+        querySelectorAll,
+      },
+      window: {},
+      Element: Surface,
+      getComputedStyle: (node) => ({ display: "block", visibility: node.visibility }),
+      location: { href: EXACT_MAIN_URL },
+      innerWidth: 1280,
+      innerHeight: 720,
+      setInterval: () => 1,
+      setTimeout: () => 2,
+    };
+    const probe = vm.runInNewContext(buildProbeExpression(), context);
+    assert.equal(probe.markers.sidebar, Boolean(sidebar));
+    assert.equal(probe.codex, expected);
+    vm.runInNewContext(buildEarlySource("window.installedSkin = true", "collapsed-sidebar"), context);
+    assert.equal(Boolean(context.window.installedSkin), expected);
+  };
+
+  check({ main: new Surface([selectors.shellMain, collapsedSelector]), expected: true });
+  check({ main: new Surface([selectors.shellMain, collapsedSelector], "hidden"), expected: false });
+  check({ main: new Surface([selectors.shellMain]), expected: false });
+  check({ main: new Surface([selectors.shellMain]), sidebar: new Surface([selectors.sidebar]), expected: true });
+  for (const visibility of ["visible", "hidden"]) {
+    check({
+      main: new Surface([selectors.shellMain, collapsedSelector]),
+      input: false,
+      alert: new Surface([selectors.threadAlert], visibility),
+      expected: visibility === "visible",
+    });
+  }
 });
 
 test("适配新版 Codex 应用菜单栏语义锚点", () => {

@@ -9,18 +9,33 @@
 为**官方 Codex 桌面客户端**打造的 EVA 双角色皮肤，不是另做一个 Codex 工作台。<br />
 明日香的红与黑，绫波丽的白与蓝；侧栏、项目、会话、输入框、审批与快捷键仍保持 Codex 原生。
 
-[![Version](https://img.shields.io/badge/version-v0.4.12-b62026)](CHANGELOG.md) [![License](https://img.shields.io/badge/code-MIT-176b91)](LICENSE) [![Platform](https://img.shields.io/badge/platform-Windows-236c9d)](#环境要求)
+[![Version](https://img.shields.io/badge/version-v0.4.13-b62026)](CHANGELOG.md) [![License](https://img.shields.io/badge/code-MIT-176b91)](LICENSE) [![Platform](https://img.shields.io/badge/platform-Windows-236c9d)](#环境要求)
 
 [**下载当前源码**](https://github.com/HamizDev/eva-codex-nexus/archive/refs/heads/main.zip) · [安装](#安装) · [使用流程](#使用流程) · [启动动画](#eva-启动素材包) · [更新日志](CHANGELOG.md) · [问题反馈](https://github.com/HamizDev/eva-codex-nexus/issues)
 
-`eva-codex-nexus` · 当前版本 **v0.4.12（开发预览）**<br />
-兼容性基线 · `OpenAI.Codex 26.1201.5006.0` · Chromium `158.0.8127.108`
+`eva-codex-nexus` · 当前版本 **v0.4.13（开发预览）**<br />
+兼容性基线 · `OpenAI.Codex 26.1209.2770.0` · Chromium `159.0.8154.59`
 
 </div>
 
 > 非官方项目，与 OpenAI、Studio Khara、Gainax 及相关权利方均无关联。
 
+## v0.4.13 更新亮点
+
+- **用量恢复显示**　适配新版 Codex 的读取方式，修复账户额度、Token 汇总和本地会话统计加载失败。
+- **右侧面板不再被遮挡**　打开工具或摘要时，设置、时钟和输出速度会优先移到顶部菜单的空白处。窄窗口下，找滑杆图标即可打开设置。
+- **启动与切换更稳定**　修复收起侧栏后可能出现的启动超时。切换会话后，计速和语音提醒会忽略后台页面。
+
+**已有用户升级**　先保存工作并退出 Codex。使用 Git 安装的用户可在仓库目录运行 `git pull --ff-only`，再从桌面「EVA Codex」启动。使用 ZIP 的用户请[下载新版](https://github.com/HamizDev/eva-codex-nexus/archive/refs/heads/main.zip)，解压到新目录并运行 `Install-EVA-DesktopShortcut.cmd` 更新快捷方式。
+
+[查看完整更新说明](CHANGELOG.md#v0413--2026-12-13) · [首次安装](#安装)
+
+<details>
+<summary>查看早期版本演进</summary>
+
 从 v0.1.0 开始，默认入口启动的是**你电脑上已安装的官方 Codex**。侧栏、项目、会话、输入框、审批、菜单和快捷键仍然是 Codex 原生的，只额外叠加 EVA 的配色、线框和装饰层。v0.2.0 增加了无控制台启动、官方 Codex 图标的桌面快捷方式，以及可选的 EVA 主题素材包；v0.2.1 修复了 Windows PowerShell 5.1 下 CDP 目标列表误判、导致启动器拒绝注入的问题；v0.2.2 补齐了侧栏悬浮说明、改动汇总卡片、文件变更提示、用户气泡和发送按钮的面板配色；v0.3.0 增加应用内明日香/绫波丽切换、排队消息导轨适配，并完成真实窗口缩放验证；v0.3.1 修复用户消息气泡对比度，适配内置浏览器的标签、导航、地址栏、导入横幅和工具卡片，并在浏览器打开时自动收起驾驶员切换条；v0.3.2 适配右上角摘要面板的标题、分组线、文件行、缩略图和操作状态；v0.4.0 把角色立绘、选择语音、欢迎语音、审核/完成提醒和打字音接入本地媒体包，新增两类自动提醒开关、`表示設定` 面板、立绘透明度、主题内切换与完整媒体开关；v0.4.1 增加首次启动的驾驶员选择/拖放、修复启动层注入时机与完成音误播，并移除旧独立工作台和相关依赖；v0.4.2 将公开素材命名统一为 EVA Theme；v0.4.3 将设置面板改为可折叠的浮动面板，支持自由拖动、简繁日英四语言即时切换和估算输出速度 HUD；v0.4.5 适配官方 Codex 新版应用菜单栏，并同步验证新的 Appx 与 Chromium 基线；v0.4.6 适配 `26.1111.9664.0`，改用 Window Controls Overlay 的动态标题栏区域，修复窗口缩放后右上角原生窗口按钮承托层错位；v0.4.7 适配 `26.1117.3838.0` 的语义化顶部菜单结构，移除对已消失的 `ApplicationMenuTopBar-` 类名的单点依赖；v0.4.8 为 `26.1117.4957.0` 做兼容复核，并让启动器在 Codex 更新后自动修复桌面快捷方式图标；v0.4.12 更新官方 Codex 版本基线，并在设置中加入官方账户用量显示。
+
+</details>
 
 ## 安装
 
@@ -87,7 +102,7 @@ AI 安装时最重要的判断是：**默认安装必须自动带入 `eva-theme/
 | `Start-EVA.cmd` | 兼容入口：通过隐藏的 `Start-EVA.vbs` 启动；命令行窗口只短暂出现 |
 | `Start-EVA.cmd rei` | 官方 Codex + 00 绫波丽皮肤 |
 | `Start-EVA.cmd asuka` | 官方 Codex + 02 明日香皮肤 |
-| 应用内右侧 `設 / SETTINGS` | 打开 EVA 设置，切换 02 明日香 / 00 绫波丽、简繁日英四语言、动画/语音/打字音与审核/完成自动提醒、试听五类语音、调整立绘透明度、扫描线、常驻时钟、HUD 尺寸和输出速度 HUD。也可查看账户用量、关闭机械舱门或安排下次启动重播。面板可折叠、自由拖动，选择会持久化 |
+| 应用内「設定」滑杆按钮 | 切换驾驶员和界面语言，调整立绘、扫描线、时钟与输出速度显示。也可查看账户用量、试听语音、开关提醒和机械舱门，或安排下次启动重播。面板支持折叠，宽窗口下可自由拖动 |
 | `Start-EVA-Rei.cmd` | 双击切换到 00 绫波丽皮肤 |
 | `Restore-EVA.cmd` | 移除当前皮肤，不关闭 Codex；官方文件不被修改 |
 | `Install-EVA-DesktopShortcut.cmd` | 重新创建桌面快捷方式；图标取自官方 Codex 客户端 |
@@ -95,7 +110,7 @@ AI 安装时最重要的判断是：**默认安装必须自动带入 `eva-theme/
 
 ## 账户用量
 
-打开右侧 `設 / SETTINGS`，展开「帳戶用量」。EVA 复用当前 Codex 的登录状态，通过客户端的 `account/rateLimits/read` 和 `account/usage/read` 读取官方用量。
+点击窗口右侧或顶部的滑杆按钮，展开「帳戶用量」。EVA 复用当前 Codex 的登录状态，通过客户端的 `account/rateLimits/read` 和 `account/usage/read` 读取官方用量。
 
 - 每个额度窗口显示剩余比例和本地重置时间，周期名称按 Codex 返回的时长显示。
 - Token 汇总显示最近有记录的一日及其日期，并显示服务返回的账户累计数量。
@@ -137,7 +152,7 @@ Import-EVA-Theme.cmd
 
 皮肤不是独立客户端，也不是网页套壳。它向官方 renderer 注入配色 CSS、常驻的 `pointer-events: none` 装饰层，以及启动时显示、可跳过且可关闭的启动层；启动层结束后会完全释放输入。应用内切换驾驶员只更新配色、立绘和可选应答音，不会重新播放启动动画。它不会替换 React 组件，不会修改 `app.asar`，不会改签名，也不会绕过登录或订阅配额。
 
-常驻装饰层使用 `pointer-events: none`。设置按钮、设置面板和用量控件使用 `-webkit-app-region: no-drag` 接收点击。窗口移动或缩放时覆盖层跟随视口，窄窗口下设置按钮压缩为 `設`，设置面板改为底部面板。
+常驻装饰层使用 `pointer-events: none`，设置和用量控件可单独点击。打开右侧面板、展开摘要或缩窄窗口时，EVA 优先把设置、时钟和输出速度移到顶部菜单的空白处，避开窗口控制按钮。空间不足时会精简为滑杆图标，窄窗口下设置面板从底部打开。
 
 ## 环境要求
 
@@ -151,12 +166,12 @@ Import-EVA-Theme.cmd
 
 | 项目 | 本机构建/验证值 |
 | --- | --- |
-| 皮肤版本 | `0.4.12` |
-| 构建/验证日期 | `2026-12-05` |
+| 皮肤版本 | `0.4.13` |
+| 构建/验证日期 | `2026-12-13` |
 | EVA 素材快照 | `0.51.2` / `f8b96381ceda724c58e79ec375e0dfe08d244349`，20 个文件、`11,141,369` 字节 |
-| 官方 Codex Appx | `OpenAI.Codex 26.1201.5006.0` |
-| Codex 包全名 | `OpenAI.Codex_26.1201.5006.0_x64__2p2nqsd0c76g0` |
-| Renderer | Chromium `158.0.8127.108`，V8 `15.8.62.84` |
+| 官方 Codex Appx | `OpenAI.Codex 26.1209.2770.0` |
+| Codex 包全名 | `OpenAI.Codex_26.1209.2770.0_x64__2p2nqsd0c76g0` |
+| Renderer | Chromium `159.0.8154.59`，V8 `15.9.128.52` |
 | Windows | Windows 11 `10.0.26300`，x64 |
 | 本机 Node.js | `v24.22.2`（最低要求 22） |
 | 本机 PowerShell | `7.6.9`；启动器同时保留 Windows PowerShell 5.1 兼容写法 |
@@ -186,6 +201,10 @@ Import-EVA-Theme.cmd
 - 如果官方客户端更新导致选择器失效，皮肤会降级为只注入颜色层；不会接管输入和审批。
 
 ## 验证状态
+
+在 Codex `26.1209.2770.0` 的独立 Store 窗口验证了两套主题、侧栏开关、右侧面板、会话占用提示和窄窗口布局。账户面板可读取额度和 Token 汇总。另用当前本地会话的只读元数据验证了累计 Token、缓存及上下文计量。
+
+在 Codex `26.1204.8261.0` 的独立 Store 窗口验证了两套主题、顶部菜单、侧栏开关、输入框和账户用量。侧栏收起后，启动器通过可见的 Codex 主内容区判断界面已就绪。
 
 在 Codex `26.1201.5006.0` 的独立 Store 窗口验证了两套主题、顶部菜单、侧栏开关和输入框。用量面板读取了实际的每周额度和 Token 汇总，通过了手动刷新、英语切换和窄窗口检查。
 

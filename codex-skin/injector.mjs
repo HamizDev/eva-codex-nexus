@@ -7,7 +7,7 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { createThreadUsageReader } from "./thread-usage.mjs";
 
-export const SKIN_VERSION = "0.4.12";
+export const SKIN_VERSION = "0.4.13";
 export const SKIN_ID = "eva-codex-skin";
 export const DEFAULT_PORT = 9345;
 export const EXACT_MAIN_URL = "app://-/index.html";
@@ -142,7 +142,7 @@ export function validateDebuggerUrl(target, port) {
 const MAIN_SURFACE_LOOKUP = `
     const visible = (node) => {
       if (!(node instanceof Element) || !node.isConnected) return false;
-      if (node.closest("[hidden], [inert], [aria-hidden='true']")) return false;
+      if (node.closest("[data-app-shell-active-page='false'], [hidden], [inert], [aria-hidden='true']")) return false;
       const rect = node.getBoundingClientRect();
       const style = getComputedStyle(node);
       return rect.width > 0 && rect.height > 0 &&
@@ -175,6 +175,7 @@ export function buildProbeExpression() {
       home: Boolean(q(s.homeIcon)),
       composer: Boolean(q(s.composer)),
       input: Boolean(q(s.composerInput)),
+      threadAlert: [...(main?.querySelectorAll(s.threadAlert) || [])].some(visible),
       settings: Boolean(q(s.settingsPanel)),
       branded: Boolean(q(s.brandedSurface)),
     };
@@ -185,8 +186,9 @@ export function buildProbeExpression() {
     const appMode = lowerText === "chatgpt" || lowerLabel.includes("chatgpt")
       ? "chatgpt"
       : (lowerText === "codex" || lowerLabel.includes("codex") ? "codex" : "unknown");
-    const hasShell = markers.shell && markers.sidebar &&
-      (markers.composer || markers.home || markers.input || markers.branded);
+    const sidebarReady = markers.sidebar || main?.matches(s.collapsedShellMain);
+    const hasShell = markers.shell && sidebarReady &&
+      (markers.composer || markers.home || markers.input || markers.branded || markers.threadAlert);
     return {
       title: document.title,
       href: location.href,
@@ -2294,6 +2296,8 @@ export function buildInstallSource({
       ui = installEvaSkinUi({
         root,
         overlay,
+        runStopButton: ${JSON.stringify(SELECTOR_MAP.runStopButton)},
+        queuedAction: ${JSON.stringify(SELECTOR_MAP.queuedAction)},
         media: ${JSON.stringify(media || {})},
         setDriver: (next) => applyDriver(next, true),
         optionsKey: ${JSON.stringify(OPTIONS_STORAGE_KEY)},
@@ -2310,8 +2314,8 @@ export function buildInstallSource({
 }
 
 export function buildEarlySource(payloadSource, revision, bootSource = "") {
-  const shellSelector = `${SELECTOR_MAP.shellMain}, main`;
   const sidebarSelector = SELECTOR_MAP.sidebar;
+  const collapsedShellSelector = SELECTOR_MAP.collapsedShellMain;
   const inputSelector = SELECTOR_MAP.composerInput;
   return `(() => {
     ${bootSource ? `if (location.href === ${JSON.stringify(EXACT_MAIN_URL)}) { try { ${bootSource}; } catch (error) { console.error("[eva-skin] boot install failed", error); } }` : ""}
@@ -2334,11 +2338,16 @@ export function buildEarlySource(payloadSource, revision, bootSource = "") {
         return true;
       }
       if (!document.documentElement || !document.body) return false;
-      const shell = document.querySelector(${JSON.stringify(shellSelector)});
-      const sidebar = document.querySelector(${JSON.stringify(sidebarSelector)});
-      const input = document.querySelector(${JSON.stringify(inputSelector)});
       const settings = document.querySelector(${JSON.stringify(SELECTOR_MAP.settingsPanel)});
-      if (!((shell && sidebar && input) || settings)) return false;
+      if (!settings) {
+        const hasInput = Boolean(document.querySelector(${JSON.stringify(inputSelector)}));
+        const alertSelector = ${JSON.stringify(SELECTOR_MAP.threadAlert)};
+        if (!hasInput && !document.querySelector(alertSelector)) return false;
+        ${MAIN_SURFACE_LOOKUP}
+        const sidebar = document.querySelector(${JSON.stringify(sidebarSelector)});
+        if (!main || (!sidebar && !main.matches(${JSON.stringify(collapsedShellSelector)}))) return false;
+        if (!hasInput && ![...main.querySelectorAll(alertSelector)].some(visible)) return false;
+      }
       try {
         ${payloadSource};
         try { window[${JSON.stringify(BOOT_FINISH_KEY)}]?.("app-ready"); } catch {}
@@ -2463,6 +2472,8 @@ export function buildPayloadFromStrings({
     .update(css)
     .update("\0")
     .update(SKIN_UI_RUNTIME)
+    .update("\0")
+    .update(JSON.stringify(SELECTOR_MAP))
     .update("\0")
     .update(linework)
     .update("\0")

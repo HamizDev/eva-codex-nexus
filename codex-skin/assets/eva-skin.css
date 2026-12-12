@@ -274,6 +274,38 @@ html[data-eva-skin] header:is(
   opacity: 0.58;
 }
 
+html[data-eva-skin] header[data-app-shell-titlebar="true"] {
+  background:
+    linear-gradient(90deg, color-mix(in srgb, var(--eva-accent) 5%, var(--eva-bg-soft)), var(--eva-bg-soft) 64%);
+  color: var(--eva-text);
+  box-shadow: inset 0 -1px var(--eva-border);
+}
+
+html[data-eva-skin] header[data-app-shell-titlebar="true"]::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 2px;
+  pointer-events: none;
+  background: repeating-linear-gradient(125deg, var(--eva-warn) 0 8px, transparent 8px 16px);
+  opacity: 0.52;
+}
+
+html[data-eva-skin] [data-thread-composer-backdrop] aside[role="alert"] {
+  background-color: var(--eva-panel) !important;
+  color: var(--eva-text);
+  border-color: var(--eva-border-strong) !important;
+  box-shadow: inset 3px 0 var(--eva-warn), 0 4px 16px var(--eva-shadow);
+}
+
+html[data-eva-skin] [data-thread-composer-backdrop] aside[role="alert"] button {
+  color: var(--eva-accent) !important;
+}
+
+html[data-eva-skin] [data-thread-composer-backdrop] aside[role="alert"] button:hover {
+  background-color: color-mix(in srgb, var(--eva-accent) 12%, var(--eva-panel-raised)) !important;
+}
+
 html[data-eva-skin] :is(
   .composer-surface-chrome,
   [class*="_ComposerLayoutRoot_"],
@@ -683,9 +715,13 @@ html[data-eva-skin] [class~="group/summary-panel"] [class*="text-text/40"] {
   ) !important;
 }
 
-html[data-eva-skin] .bg-composer-primary {
+html[data-eva-skin] button.bg-composer-primary {
   background-color: var(--eva-accent) !important;
-  color: var(--eva-bg) !important;
+  color: var(--eva-on-accent) !important;
+}
+
+html[data-eva-skin] button.bg-composer-primary :is(span, svg) {
+  color: inherit !important;
 }
 
 html[data-eva-skin] :is(.text-default, .text-primary) {
@@ -927,7 +963,7 @@ html[data-eva-skin] :is(.group\/home-suggestions, [class*="home-suggestion"]) bu
 
 #eva-codex-skin-overlay .eva-frame {
   position: absolute;
-  inset: 7px;
+  inset: calc(var(--eva-menu-bottom, 0px) + 7px) 7px 7px;
   border: 1px solid var(--eva-frame-alpha);
   clip-path: polygon(
     0 0,
@@ -1081,6 +1117,15 @@ html[data-eva-portrait="on"] #eva-codex-skin-overlay .eva-art {
   background: var(--eva-mark) center / contain no-repeat;
 }
 
+#eva-codex-skin-overlay .eva-tools {
+  display: contents;
+}
+
+#eva-codex-skin-overlay.has-right-pane :is(.eva-portrait, .eva-art, .eva-unit) {
+  right: var(--eva-rail-inset);
+  max-width: calc(100% - var(--eva-rail-inset));
+}
+
 #eva-codex-skin-overlay .eva-clock-hud {
   position: absolute;
   z-index: 2;
@@ -1125,6 +1170,7 @@ html[data-eva-portrait="on"] #eva-codex-skin-overlay .eva-art {
 
 #eva-codex-skin-overlay .eva-clock-hud b {
   grid-column: 1 / -1;
+  grid-row: 2;
   color: var(--eva-text-strong);
   font: 700 16px/1 "Bahnschrift", "Segoe UI", sans-serif;
   font-variant-numeric: tabular-nums;
@@ -1132,6 +1178,8 @@ html[data-eva-portrait="on"] #eva-codex-skin-overlay .eva-art {
 }
 
 #eva-codex-skin-overlay .eva-clock-hud small {
+  grid-column: 2;
+  grid-row: 1;
   text-align: right;
 }
 
@@ -1141,7 +1189,7 @@ html[data-eva-clock-hud="off"] #eva-codex-skin-overlay .eva-clock-hud {
 
 html[data-eva-skin] #eva-codex-skin-overlay.has-config-open .eva-clock-hud,
 html[data-eva-skin][data-eva-browser-active]
-  #eva-codex-skin-overlay
+  #eva-codex-skin-overlay:not(.has-toolbar-tools)
   .eva-clock-hud {
   display: none !important;
 }
@@ -1190,19 +1238,17 @@ html[data-eva-skin][data-eva-browser-active]
   box-shadow: 0 0 10px var(--eva-accent);
 }
 
-#eva-codex-skin-overlay .eva-settings-button span {
+#eva-codex-skin-overlay .eva-settings-button svg {
   color: var(--eva-accent);
-  font-size: 12px;
-  font-weight: 800;
-  text-align: center;
+  justify-self: center;
 }
 
 #eva-codex-skin-overlay .eva-settings-button small {
   color: inherit;
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.08em;
-  text-align: right;
+  letter-spacing: 0.02em;
+  text-align: center;
 }
 
 #eva-codex-skin-overlay .eva-settings-button:hover,
@@ -1227,18 +1273,11 @@ html[data-eva-skin][data-eva-browser-active]
 }
 
 html[data-eva-skin][data-eva-browser-active]
-  #eva-codex-skin-overlay
+  #eva-codex-skin-overlay:not(.has-toolbar-tools)
   .eva-settings-button {
   top: auto;
   bottom: 64px;
   transform: none;
-}
-
-html[data-eva-skin][data-eva-browser-active]
-  #eva-codex-skin-overlay
-  .eva-tps-hud {
-    right: 8px;
-    bottom: 128px;
 }
 
 #eva-codex-skin-overlay .eva-config-panel {
@@ -2101,6 +2140,10 @@ html[data-eva-skin] .eva-composer-usage[hidden] {
   text-align: left;
 }
 
+#eva-codex-skin-overlay .eva-config-pilot:hover {
+  border-color: var(--eva-accent);
+}
+
 #eva-codex-skin-overlay .eva-config-pilot[aria-pressed="true"] {
   color: var(--eva-text-strong);
   background: color-mix(in srgb, var(--eva-accent) 16%, var(--eva-panel-raised));
@@ -2109,8 +2152,8 @@ html[data-eva-skin] .eva-composer-usage[hidden] {
 }
 
 #eva-codex-skin-overlay .eva-config-face {
-  width: 31px;
-  height: 35px;
+  width: 36px;
+  height: 36px;
   flex: 0 0 auto;
   background: currentColor;
   mask: var(--eva-config-face) center / contain no-repeat;
@@ -2403,8 +2446,7 @@ html[data-eva-skin] .eva-composer-usage[hidden] {
   }
 
   #eva-codex-skin-overlay .eva-clock-hud {
-    width: 80px;
-    padding-inline: 8px 5px;
+    display: none;
   }
 
   #eva-codex-skin-overlay .eva-config-panel {
@@ -2413,7 +2455,7 @@ html[data-eva-skin] .eva-composer-usage[hidden] {
 }
 
 @media (max-width: 760px) {
-  #eva-codex-skin-overlay.has-config-open .eva-settings-button {
+  #eva-codex-skin-overlay:not(.has-toolbar-tools).has-config-open .eva-settings-button {
     visibility: hidden;
     opacity: 0;
     pointer-events: none !important;
@@ -2450,9 +2492,6 @@ html[data-eva-skin] .eva-composer-usage[hidden] {
     width: 120px;
   }
 
-  #eva-codex-skin-overlay .eva-clock-hud {
-    display: none !important;
-  }
 }
 
 @media (max-width: 360px) {
@@ -2477,5 +2516,96 @@ html[data-eva-skin] .eva-composer-usage[hidden] {
   #eva-codex-skin-overlay .eva-unit {
     right: 18px;
     bottom: 56px;
+  }
+}
+
+#eva-codex-skin-overlay.has-toolbar-tools .eva-tools {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  position: absolute;
+  z-index: 2;
+  top: var(--eva-tools-center);
+  right: var(--eva-tools-right);
+  transform: translateY(-50%);
+  width: var(--eva-tools-width);
+  gap: 6px;
+  container-type: inline-size;
+}
+
+#eva-codex-skin-overlay.has-toolbar-tools :is(.eva-settings-button, .eva-clock-hud, .eva-tps-hud) {
+  position: static;
+  flex: 0 0 auto;
+  transform: none;
+  scale: none;
+  min-height: 0;
+  height: 26px;
+  padding: 0 7px;
+  clip-path: none;
+  box-shadow: none;
+  border-radius: 5px;
+  width: auto;
+}
+
+#eva-codex-skin-overlay.has-toolbar-tools .eva-settings-button {
+  position: relative;
+  inset: auto;
+  grid-template-columns: 18px auto;
+  gap: 5px;
+  min-width: 32px;
+}
+
+#eva-codex-skin-overlay.has-toolbar-tools .eva-settings-button small {
+  display: block;
+  font-size: 11px;
+}
+
+#eva-codex-skin-overlay.has-toolbar-tools :is(.eva-clock-hud, .eva-tps-hud) {
+  display: grid;
+  place-items: center;
+  grid-template: auto / auto;
+  border: 0;
+  background: transparent;
+}
+
+#eva-codex-skin-overlay.has-toolbar-tools .eva-clock-hud b {
+  grid-area: auto;
+  font-size: 13px;
+}
+
+#eva-codex-skin-overlay.has-toolbar-tools .eva-tps-value {
+  font-size: 14px;
+}
+
+#eva-codex-skin-overlay.has-toolbar-tools .eva-tps-line em {
+  font-size: 9px;
+}
+
+#eva-codex-skin-overlay.has-toolbar-tools .eva-tools > *::before,
+#eva-codex-skin-overlay.has-toolbar-tools .eva-clock-hud :is(span, small),
+#eva-codex-skin-overlay.has-toolbar-tools :is(.eva-tps-spark, .eva-tps-meta) {
+  display: none;
+}
+
+@container (max-width: 270px) {
+  #eva-codex-skin-overlay.has-toolbar-tools .eva-clock-hud {
+    display: none;
+  }
+}
+
+@container (max-width: 200px) {
+  #eva-codex-skin-overlay.has-toolbar-tools .eva-settings-button {
+    grid-template-columns: 1fr;
+    padding: 0 6px;
+  }
+
+  #eva-codex-skin-overlay.has-toolbar-tools .eva-settings-button small {
+    display: none;
+  }
+}
+
+@container (max-width: 156px) {
+  #eva-codex-skin-overlay.has-toolbar-tools .eva-tps-hud {
+    display: none;
   }
 }

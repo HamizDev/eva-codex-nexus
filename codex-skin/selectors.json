@@ -1,16 +1,17 @@
 {
   "schema": "eva-codex-skin-selectors/1",
   "verifiedAgainst": {
-    "codexVersion": "26.1201.5006.0",
+    "codexVersion": "26.1209.2770.0",
     "platform": "windows",
-    "renderer": "Chromium 158.0.8127.108",
-    "date": "2026-12-05",
-    "note": "在 26.1201.5006.0 的独立 Store 窗口验证两套皮肤、菜单、侧栏、输入框和官方账户用量。"
+    "renderer": "Chromium 159.0.8154.59",
+    "date": "2026-12-13",
+    "note": "独立 Store 窗口，覆盖两套主题、菜单、工作区标题栏、侧栏展开和收起、右侧标签页与输入框。"
   },
   "selectors": {
     "shellMain": "main:is(.main-surface, [data-app-shell-main-surface], [class*=\"_MainContentSurface_\"])",
     "sidebar": "aside.app-shell-left-panel",
-    "header": "header:is(.app-header-tint, .draggable, [data-app-shell-header-edge-scroll], [class*=\"_Header_\"])",
+    "collapsedShellMain": "[data-app-shell-frame][data-app-shell-sidebar-open=\"false\"] main[data-app-shell-main-surface][data-codex-history-swipe-page]",
+    "header": "header:is([data-app-shell-titlebar], .app-header-tint, .draggable, [data-app-shell-header-edge-scroll], [class*=\"_Header_\"])",
     "applicationMenuBar": "[role=\"menubar\"], [class*=\"ApplicationMenuTopBar-\"]",
     "homeIcon": "[data-testid=\"home-icon\"]",
     "homeRoute": "[role=\"main\"]:has([data-testid=\"home-icon\"]), [role=\"main\"]",
@@ -18,9 +19,10 @@
     "composerInput": "textarea, [contenteditable=\"true\"], [role=\"textbox\"], .ProseMirror",
     "markdown": "[class*=\"_markdown\"]",
     "threadSurface": ".thread-scroll-container",
+    "threadAlert": "[data-thread-composer-backdrop] aside[role=\"alert\"]",
     "message": ":is([data-message-author-role], [data-local-conversation-user-anchor], [data-local-conversation-final-assistant])",
     "finalAssistantMessage": "[data-local-conversation-final-assistant=\"true\"]",
-    "runStopButton": "button[aria-label=\"停止\"], button[aria-label=\"Stop\"], button[aria-label=\"Stop generating\"]",
+    "runStopButton": "button[aria-label=\"停止\"], button[aria-label=\"停止生成\"], button[aria-label=\"Stop\"], button[aria-label=\"Stop generating\"], button[aria-label=\"Stop generation\"]",
     "runWorkingIndicator": "[data-app-action-sidebar-thread-active=\"true\"][data-sidebar-indicator=\"working\"]",
     "runLoadingIndicator": "[data-app-action-sidebar-thread-active=\"true\"] [data-loading-indicator]",
     "activeThread": "[data-app-action-sidebar-thread-active=\"true\"][data-app-action-sidebar-thread-id]",
@@ -45,8 +47,8 @@
     "summaryPanelIconButton": "[data-slot=\"thread-summary-panel-icon-button\"]",
     "composerPrimary": ".bg-composer-primary",
     "changeSummaryPill": "[class*=\"bg-surface-elevated-secondary\"][class*=\"rounded-3xl\"]:has(button span.truncate-text)",
-    "queuedRail": "[class*=\"rail-\"]:has([aria-label=\"排队消息操作\"]), [class*=\"rail-\"]:has([aria-label=\"删除排队的消息\"]), [class*=\"rail-\"]:has([aria-label=\"引导\"])",
-    "queuedAction": "button[aria-label=\"引导\"], button[aria-label=\"删除排队的消息\"], button[aria-label=\"排队消息操作\"]"
+    "queuedRail": "[class*=\"rail-\"]:has([aria-label=\"排队消息操作\"], [aria-label=\"删除排队的消息\"], [aria-label=\"引导\"], [aria-label=\"Queued message actions\"], [aria-label=\"Steer\"], [aria-label=\"Delete queued message\"])",
+    "queuedAction": "button[aria-label=\"引导\"], button[aria-label=\"删除排队的消息\"], button[aria-label=\"排队消息操作\"], button[aria-label=\"Queued message actions\"], button[aria-label=\"Steer\"], button[aria-label=\"Delete queued message\"]"
   },
   "excludedTargets": {
     "avatarOverlay": "app://-/index.html?initialRoute=/avatar-overlay"

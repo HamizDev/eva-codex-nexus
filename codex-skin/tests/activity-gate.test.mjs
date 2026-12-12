@@ -12,6 +12,25 @@ vm.runInContext(source, context, { filename: "skin-ui.js" });
 
 const createCompletionGate = context.createCompletionGate;
 
+test("后台保留的会话节点不参与当前页的状态识别", () => {
+  class ActivityNode {
+    constructor(inactive, connected = true) {
+      this.inactive = inactive;
+      this.isConnected = connected;
+    }
+
+    closest(selector) {
+      return selector.split(", ").includes(this.inactive) ? this : null;
+    }
+  }
+  const active = vm.runInNewContext(source + "\nisActiveEvaNode", { Element: ActivityNode });
+  assert.equal(active(new ActivityNode(null)), true);
+  assert.equal(active(new ActivityNode(null, false)), false);
+  for (const inactive of ["[data-app-shell-active-page='false']", "[inert]", "[hidden]", "[aria-hidden='true']"]) {
+    assert.equal(active(new ActivityNode(inactive)), false);
+  }
+});
+
 function snapshot(key, { signature = `sig:${key}`, conversation = "conversation-a" } = {}) {
   return { key, signature, conversation };
 }

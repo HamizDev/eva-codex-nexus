@@ -75,6 +75,88 @@ function reply(view, request, result, options = {}) {
   ));
 }
 
+function desktopView(request) {
+  const view = new FakeView();
+  view.location = new URL("app://-/index.html");
+  view.document = { scripts: [
+    { type: "module", src: "app://-/assets/111.aa32.js" },
+    { type: "module", src: "https://example.invalid/assets/333.cc12.js" },
+  ] };
+  const loads = [];
+  const loadEntry = (src) => {
+    loads.push(src);
+    return { __webpack_require__: { c: { GaA7: {
+      exports: { appServices: { appServer: { request: (payload) => request(payload, view) } } },
+    } } } };
+  };
+  const api = vm.runInNewContext(source + `
+    const getService = evaDesktopUsageService;
+    evaDesktopUsageService = (view) => getService(view, loadEntry);
+    ({ readEvaAccountUsage, readEvaThreadRollout })
+  `, { loadEntry, setTimeout, clearTimeout });
+  return { view, api, loads };
+}
+
+test("desktop usage accepts both local window messages and direct responses, disposing replies", async () => {
+  let disposed = 0;
+  const calls = [];
+  const { view, api, loads } = desktopView((payload, target) => {
+    calls.push(payload);
+    if (payload.request.method === "account/rateLimits/read") {
+      reply(target, payload, { rateLimits: { primary: { usedPercent: 12 } } });
+      return;
+    }
+    return {
+      type: "mcp-response", hostId: "local",
+      message: { id: payload.request.id, result: { summary: { lifetimeTokens: 51 } } },
+      [Symbol.dispose]() { disposed++; },
+    };
+  });
+  const result = await api.readEvaAccountUsage(view, new AbortController().signal);
+  assert.equal(result.quotas[0].remaining, 88);
+  assert.equal(result.tokens.lifetimeTokens, 51);
+  assert.equal(disposed, 1);
+  assert.deepEqual(calls.map((call) => call.request.method).sort(), ["account/rateLimits/read", "account/usage/read"]);
+  assert.ok(calls.every((call) => call.hostId === "local" && call.source === "account"));
+  assert.deepEqual([...new Set(loads)], ["app://-/assets/111.aa32.js"]);
+  assert.equal(view.sent.length, 0);
+});
+
+test("desktop thread reads normalize only local IDs and reject a mismatched direct response", async () => {
+  const id = "00000000-0000-4000-8000-000000000001";
+  const calls = [];
+  const { view, api } = desktopView((payload, target) => {
+    calls.push(payload);
+    setImmediate(() => reply(target, payload, { thread: { id, path: "local.jsonl" } }));
+    return { type: "mcp-response", hostId: "other",
+      message: { id: payload.request.id, result: { thread: { id, path: "other.jsonl" } } } };
+  });
+  const read = (value) => api.readEvaThreadRollout(view, new AbortController().signal, value);
+  assert.equal(await read("remote:" + id), null);
+  assert.equal(await read("local:local:" + id), null);
+  assert.equal(await read("local:" + id), "local.jsonl");
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].request.method, "thread/read");
+  assert.equal(calls[0].source, "thread");
+  assert.deepEqual(plain(calls[0].request.params), { threadId: id, includeTurns: false });
+});
+
+test("desktop usage cancels during lookup and never duplicates a rejected request via legacy IPC", async () => {
+  const calls = [];
+  const { view, api } = desktopView((payload) => {
+    calls.push(payload);
+    throw new Error("Unavailable");
+  });
+  const controller = new AbortController();
+  const pending = api.readEvaAccountUsage(view, controller.signal);
+  controller.abort();
+  assert.deepEqual(plain(await pending), { quotas: null, tokens: null });
+  assert.equal(calls.length, 0);
+  assert.deepEqual(plain(await api.readEvaAccountUsage(view, new AbortController().signal)), { quotas: null, tokens: null });
+  assert.equal(calls.length, 2);
+  assert.equal(view.sent.length, 0);
+});
+
 test("weekly-only rate-limit response is retained as the primary quota window", () => {
   assert.deepEqual(plain(usage.usageQuotaWindows({
     rateLimitsByLimitId: {

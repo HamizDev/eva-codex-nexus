@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "project": "eva-codex-nexus",
-  "version": "0.4.12",
+  "version": "0.4.13",
   "files": [
     {
       "path": ".editorconfig",
@@ -30,8 +30,8 @@
     },
     {
       "path": "CHANGELOG.md",
-      "bytes": 40737,
-      "sha256": "93e2f5e8e31ed186db205836263b20dd3028a79723c59b402f072a5e15599877"
+      "bytes": 42071,
+      "sha256": "7d7a30bae1a165bbbb6d1ca181b8c68d42444123d469b79137a21152a01d41a4"
     },
     {
       "path": "CONTRIBUTING.md",
@@ -75,8 +75,8 @@
     },
     {
       "path": "README.md",
-      "bytes": 26017,
-      "sha256": "4797dd9476a6588a473f3f78b0064bb18241deeb3f83300b5727dc152ad0eb97"
+      "bytes": 27483,
+      "sha256": "0185fbae537d814f3f3b2e221fa1fe2a1c5749a62dc360f7da35c4d8eb3e7351"
     },
     {
       "path": "Restore-EVA.cmd",
@@ -121,7 +121,7 @@
     {
       "path": "codex-skin/Start-EVA.ps1",
       "bytes": 27384,
-      "sha256": "cfef64abfa4f5650560a77ac7f09b469e795814f3143efba028641a58b65ab85"
+      "sha256": "7fe5cc9b6238ae58fc7a1c36ef9d292157eeb1e7eb955bbb43be2ef8f7f94cd1"
     },
     {
       "path": "codex-skin/assets/README.md",
@@ -145,8 +145,8 @@
     },
     {
       "path": "codex-skin/assets/eva-skin.css",
-      "bytes": 68302,
-      "sha256": "65cdd151975e0fde07e3bb83efb59089eec10ca9eaef5568a805cdac7d188c18"
+      "bytes": 71862,
+      "sha256": "9b4936ddd6179f7845d01f81962177e57e7e55217c90d3c35b800af8c85a1cef"
     },
     {
       "path": "codex-skin/assets/linework.svg",
@@ -165,33 +165,33 @@
     },
     {
       "path": "codex-skin/assets/skin-ui.js",
-      "bytes": 78606,
-      "sha256": "4f02b3c3b2d2458d4fa4e3ed72304c55590d79f35aed294cefcfcb2e8462a89f"
+      "bytes": 81422,
+      "sha256": "b4f59b0e470a353894b2f79e091cfcf484bc34ed02423ff1e54bfa57f6054c9f"
     },
     {
       "path": "codex-skin/assets/usage.js",
-      "bytes": 23377,
-      "sha256": "2cb9139a0051e2456e4f59d8175b321f4b24d3908333ae59c4db634ef3cb1391"
+      "bytes": 25235,
+      "sha256": "86527a59a95a90734f4b80a1b854c70db45644e403617a74e61e414fbc2b2718"
     },
     {
       "path": "codex-skin/injector.mjs",
-      "bytes": 128175,
-      "sha256": "c75adb2209881d4a514bb2ef1925e3d34b4fbca083361361e337c50247d8c636"
+      "bytes": 128894,
+      "sha256": "177d03d09df2433cc1d037dfa20e8ac529d7371dc4e0204928dda9decbe24643"
     },
     {
       "path": "codex-skin/selectors.json",
-      "bytes": 3770,
-      "sha256": "a28e84acd00d7cd8144e6ec081ab077394562cb5a46bdeade3acd4181afb1803"
+      "bytes": 4299,
+      "sha256": "ae38a36b710593dace24467cbf3cc1e04e494ae6ebc83e0e9690126313f34627"
     },
     {
       "path": "codex-skin/tests/activity-gate.test.mjs",
-      "bytes": 6728,
-      "sha256": "296100224ac4c67a96d9757eb4db640aeb1bc057c84fa1022d95bfba82a2dd2b"
+      "bytes": 7452,
+      "sha256": "99927f4994690e7b8bb70d5dfcd96044d55114664d12a97d6268cdaf8c72ca03"
     },
     {
       "path": "codex-skin/tests/injector.test.mjs",
-      "bytes": 47155,
-      "sha256": "5720ac4b97d8e801228f4cf575b80b9269bfcf03673b54299d0abe05210b7975"
+      "bytes": 51570,
+      "sha256": "659af86b74ab3f31b3c9da7c765a1956b674801f87487a9a7f6661d9ebfdaefc"
     },
     {
       "path": "codex-skin/tests/launcher.test.mjs",
@@ -205,8 +205,8 @@
     },
     {
       "path": "codex-skin/tests/usage.test.mjs",
-      "bytes": 8797,
-      "sha256": "09827be98358b5b6436a26a169ce2d73670d48bcf28525164d536829be8b3ce6"
+      "bytes": 12437,
+      "sha256": "30e13976fe83d0ff82a2ba31e1e0f9a19ce5c3326fba2b593ab22869caba805f"
     },
     {
       "path": "codex-skin/thread-usage.mjs",
@@ -341,7 +341,7 @@
     {
       "path": "package.json",
       "bytes": 471,
-      "sha256": "2bf325c8a2db61b97705f8d92f367754b78cf2e50e8f7215d621f0f646791b47"
+      "sha256": "9d1b7c5fe7683e3d0aef5e515080f0a2cb7ec95937db8b29ba0459dba62351e8"
     },
     {
       "path": "scripts/Install-EVA-DesktopShortcut.ps1",

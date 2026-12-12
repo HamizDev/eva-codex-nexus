@@ -136,6 +136,19 @@ function createCompletionGate({ stableMs = 3000 } = {}) {
   return { observe, pendingDelay, reset };
 }
 
+function isActiveEvaNode(node) {
+  return node instanceof Element && node.isConnected &&
+    !node.closest("[data-app-shell-active-page='false'], [hidden], [inert], [aria-hidden='true']");
+}
+
+function evaToolbarSpace(bar, controlsEnd, rightInset, viewportWidth) {
+  if (!bar || bar.height < 32 || bar.top < 0 || bar.top > 48 || controlsEnd <= bar.left) return null;
+  const end = Math.min(bar.right, viewportWidth) - rightInset - 12;
+  const width = Math.min(300, Math.floor(end - controlsEnd - 20));
+  if (width < 36) return null;
+  return { width, right: Math.ceil(viewportWidth - end), center: Math.round(bar.top + bar.height / 2) };
+}
+
 function installEvaSkinUi(config) {
   const root = config?.root;
   const overlay = config?.overlay;
@@ -178,6 +191,7 @@ function installEvaSkinUi(config) {
       close: "關閉顯示設定",
       panelAria: "EVA 角色主題顯示設定",
       settingsAria: "EVA 顯示設定",
+      settingsLabel: "設定",
       dragHint: "拖曳標題列可自由移動",
       groupPilot: "駕駛員與語言",
       groupStartup: "啟動與聲音",
@@ -272,6 +286,7 @@ function installEvaSkinUi(config) {
       close: "关闭显示设置",
       panelAria: "EVA 角色主题显示设置",
       settingsAria: "EVA 显示设置",
+      settingsLabel: "设置",
       dragHint: "拖动标题栏可自由移动",
       groupPilot: "驾驶员与语言",
       groupStartup: "启动与声音",
@@ -366,6 +381,7 @@ function installEvaSkinUi(config) {
       close: "表示設定を閉じる",
       panelAria: "EVA キャラクターテーマ表示設定",
       settingsAria: "EVA 表示設定",
+      settingsLabel: "設定",
       dragHint: "ヘッダーをドラッグして自由に移動",
       groupPilot: "パイロットと言語",
       groupStartup: "起動とサウンド",
@@ -460,6 +476,7 @@ function installEvaSkinUi(config) {
       close: "Close display settings",
       panelAria: "EVA character theme display settings",
       settingsAria: "EVA display settings",
+      settingsLabel: "Settings",
       dragHint: "Drag the header to move the panel freely",
       groupPilot: "PILOT & LANGUAGE",
       groupStartup: "STARTUP & AUDIO",
@@ -655,11 +672,14 @@ function installEvaSkinUi(config) {
   portrait.setAttribute("aria-hidden", "true");
   overlay.appendChild(portrait);
 
+  const tools = document.createElement("div");
+  tools.className = "eva-tools";
+  overlay.appendChild(tools);
   const clockHud = document.createElement("div");
   clockHud.className = "eva-clock-hud";
   clockHud.setAttribute("aria-hidden", "true");
   clockHud.innerHTML = "<span>TOKYO-III</span><b>--:--:--</b><small>LOCAL</small>";
-  overlay.appendChild(clockHud);
+  tools.appendChild(clockHud);
 
   const settingsButton = document.createElement("button");
   settingsButton.type = "button";
@@ -667,8 +687,13 @@ function installEvaSkinUi(config) {
   settingsButton.setAttribute("aria-expanded", "false");
   settingsButton.setAttribute("aria-controls", "eva-codex-skin-settings");
   settingsButton.setAttribute("aria-label", t("settingsAria"));
-  settingsButton.innerHTML = "<span>設</span><small>SETTINGS</small>";
-  overlay.appendChild(settingsButton);
+  settingsButton.innerHTML = [
+    '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none"',
+    ' stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">',
+    '<path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2.5"/>',
+    '<circle cx="15" cy="17" r="2.5"/></svg><small></small>',
+  ].join("");
+  tools.appendChild(settingsButton);
 
   const panel = document.createElement("section");
   panel.id = "eva-codex-skin-settings";
@@ -701,7 +726,7 @@ function installEvaSkinUi(config) {
     '<polyline points="0,22 100,22"></polyline></svg>',
     '<div class="eva-tps-meta"><span>PEAK <b>0</b></span><span>AVG <b>0</b></span></div>',
   ].join("");
-  overlay.appendChild(tpsHud);
+  tools.prepend(tpsHud);
 
   const body = panel.querySelector(".eva-config-body");
   const packNode = panel.querySelector(".eva-config-pack");
@@ -1068,6 +1093,7 @@ function installEvaSkinUi(config) {
     panel.setAttribute("aria-label", t("panelAria"));
     settingsButton.setAttribute("aria-label", t("settingsAria"));
     settingsButton.title = t("settingsAria");
+    settingsButton.querySelector("small").textContent = t("settingsLabel");
     panelTitle.textContent = t("panelTitle");
     panelSubtitle.textContent = t("panelSubtitle");
     closeButton.setAttribute("aria-label", t("close"));
@@ -1191,7 +1217,7 @@ function installEvaSkinUi(config) {
     const turns = document.querySelectorAll("[data-turn-key]");
     let turn = null;
     for (let index = turns.length - 1; index >= 0; index -= 1) {
-      if (isVisible(turns[index])) {
+      if (isActiveEvaNode(turns[index])) {
         turn = turns[index];
         break;
       }
@@ -1292,7 +1318,8 @@ function installEvaSkinUi(config) {
     if (!running && tpsHud.hidden && now - tpsState.lastChangeAt > 2400) return;
     const snapshot = tpsSnapshot();
     if (!snapshot) {
-      if (!running && now - tpsState.lastChangeAt > 2400) hideTps();
+      if (tpsState.turnKey !== null) resetTps(0, now);
+      if (!tpsHud.hidden) hideTps();
       return;
     }
 
@@ -1689,6 +1716,7 @@ function installEvaSkinUi(config) {
     } catch {}
   };
   const onResize = () => {
+    refreshTools();
     composerUsage.paint();
     panelHead.title = compactPanel.matches ? "" : t("dragHint");
     if (!panelOpen || panelLeft === null || panelTop === null) return;
@@ -1727,11 +1755,6 @@ function installEvaSkinUi(config) {
     playMedia(id, null, audioLevels.voice);
   };
 
-  function isVisible(node) {
-    if (!(node instanceof Element) || !node.isConnected) return false;
-    return !node.closest("[hidden], [inert], [aria-hidden='true']");
-  }
-
   function bootOverlayActive() {
     const boot = document.getElementById("eva-codex-skin-boot");
     return Boolean(boot && boot.isConnected);
@@ -1739,16 +1762,14 @@ function installEvaSkinUi(config) {
 
   function isTaskRunning() {
     const nodes = document.querySelectorAll([
-      'button[aria-label="停止"]',
-      'button[aria-label="Stop"]',
-      'button[aria-label="Stop generating"]',
+      config.runStopButton,
       '[data-app-action-sidebar-thread-active="true"][data-sidebar-indicator="working"]',
       '[data-app-action-sidebar-thread-active="true"] [data-loading-indicator]',
       '[data-app-action-sidebar-thread-active="true"] [aria-label="处理中"]',
       '[data-app-action-sidebar-thread-active="true"] [aria-label="Working"]',
     ].join(","));
     for (const node of nodes) {
-      if (isVisible(node)) return true;
+      if (isActiveEvaNode(node)) return true;
     }
     return false;
   }
@@ -1764,12 +1785,46 @@ function installEvaSkinUi(config) {
     for (const node of next) marked.add(node);
   }
 
+  function refreshTools() {
+    if (disposed) return;
+    const pane = [...document.querySelectorAll('aside[data-app-shell-focus-area="right-panel"]')]
+      .find((node) => isActiveEvaNode(node) && node.offsetWidth > 0);
+    const paneLeft = pane?.getBoundingClientRect().left ?? window.innerWidth;
+    const rail = Math.max(0, Math.round(window.innerWidth - Math.max(0, paneLeft)));
+    const summary = [...document.querySelectorAll('[class~="group/summary-panel"]')]
+      .find((node) => isActiveEvaNode(node) && node.offsetWidth > 0);
+    const menu = markedApplicationMenu;
+    const menuBox = menu?.getBoundingClientRect();
+    let space = null;
+    if (menu && (rail || summary || window.innerWidth <= 1100)) {
+      const controlsEnd = Math.max(0, ...[...menu.children].map((child) => child.getBoundingClientRect().right));
+      const controls = navigator.windowControlsOverlay;
+      const controlsRight = controls?.visible ? controls.getTitlebarAreaRect().right : window.innerWidth;
+      const rightInset = Math.max(parseFloat(getComputedStyle(menu).paddingRight) || 0, menuBox.right - controlsRight);
+      space = evaToolbarSpace(menuBox, controlsEnd, rightInset, window.innerWidth);
+    }
+    const setLength = (key, value) => {
+      const next = value + "px";
+      if (overlay.style.getPropertyValue(key) !== next) overlay.style.setProperty(key, next);
+    };
+    setLength("--eva-menu-bottom", menuBox?.bottom || 0);
+    setLength("--eva-rail-inset", rail);
+    if (space) {
+      setLength("--eva-tools-width", space.width);
+      setLength("--eva-tools-right", space.right);
+      setLength("--eva-tools-center", space.center);
+    }
+    overlay.classList.toggle("has-toolbar-tools", Boolean(space));
+    overlay.classList.toggle("has-right-pane", rail > 0);
+    return summary;
+  }
+
   function refreshSkinMarkers() {
     if (disposed) return;
     composerUsage.refresh();
-    const applicationMenuBar = document.querySelector(
+    const applicationMenuBar = [...document.querySelectorAll(
       '[role="menubar"], [class*="ApplicationMenuTopBar-"]',
-    );
+    )].find(isActiveEvaNode);
     const applicationMenu = applicationMenuBar?.closest(
       "header, [class*='h-toolbar-sm']",
     ) ||
@@ -1781,7 +1836,9 @@ function installEvaSkinUi(config) {
       applicationMenu?.setAttribute("data-eva-application-menu", "");
       markedApplicationMenu = applicationMenu;
     }
-    const browserInput = document.querySelector("[data-browser-sidebar-address-input]");
+    const summary = refreshTools();
+    const browserInput = [...document.querySelectorAll("[data-browser-sidebar-address-input]")]
+      .find(isActiveEvaNode);
     const browserRail = browserInput?.closest(
       'aside[data-app-shell-focus-area="right-panel"]',
     ) || null;
@@ -1804,9 +1861,7 @@ function installEvaSkinUi(config) {
     }
 
     const queueRails = new Set();
-    for (const action of document.querySelectorAll(
-      'button[aria-label="引导"],button[aria-label="删除排队的消息"],button[aria-label="排队消息操作"]',
-    )) {
+    for (const action of document.querySelectorAll(config.queuedAction)) {
       const rail = action.closest('[class*="rail-"]');
       if (rail) queueRails.add(rail);
     }
@@ -1820,9 +1875,7 @@ function installEvaSkinUi(config) {
     }
     reconcileMarkedNodes(markedQueueCards, queueCards, "data-eva-queue-card");
 
-    const summaryDialog = document.querySelector(
-      '[class~="group/summary-panel"]',
-    )?.closest('[role="dialog"]') || null;
+    const summaryDialog = summary?.closest('[role="dialog"]') || null;
     if (markedSummaryDialog !== summaryDialog) {
       markedSummaryDialog?.removeAttribute("data-eva-summary-dialog");
       summaryDialog?.setAttribute("data-eva-summary-dialog", "");
@@ -1853,9 +1906,9 @@ function installEvaSkinUi(config) {
   }
 
   function activeConversationKey() {
-    const row = document.querySelector(
+    const row = [...document.querySelectorAll(
       '[data-app-action-sidebar-thread-active="true"][data-app-action-sidebar-thread-id]',
-    );
+    )].find(isActiveEvaNode);
     return row?.getAttribute("data-app-action-sidebar-thread-id") || null;
   }
 
@@ -1864,7 +1917,7 @@ function installEvaSkinUi(config) {
       '[data-local-conversation-final-assistant="true"]',
     );
     const activeConversation = activeConversationKey();
-    const node = nodes[nodes.length - 1];
+    const node = [...nodes].findLast(isActiveEvaNode);
     if (!node) {
       return activeConversation
         ? { key: null, signature: "", conversation: activeConversation }
@@ -1889,7 +1942,7 @@ function installEvaSkinUi(config) {
     const source = nodes || document.querySelectorAll(
       '[data-codex-approval-surface="true"]',
     );
-    return [...source].some(isVisible);
+    return [...source].some(isActiveEvaNode);
   }
 
   function approvalKey(node) {
@@ -1930,7 +1983,7 @@ function installEvaSkinUi(config) {
     const running = isTaskRunning();
     const approvalNodes = [...document.querySelectorAll(
       '[data-codex-approval-surface="true"]',
-    )].filter(isVisible);
+    )].filter(isActiveEvaNode);
     const approvalVisible = approvalNodes.length > 0;
     const snapshot = latestFinalSnapshot();
 
@@ -2001,7 +2054,7 @@ function installEvaSkinUi(config) {
     for (const node of document.querySelectorAll(
       '[data-codex-approval-surface="true"]',
     )) {
-      if (isVisible(node)) seenApprovals.add(approvalKey(node));
+      if (isActiveEvaNode(node)) seenApprovals.add(approvalKey(node));
     }
     activityObserver = new MutationObserver((records) => {
       for (const record of records) {
@@ -2020,6 +2073,7 @@ function installEvaSkinUi(config) {
       attributeFilter: [
         "aria-label",
         "data-codex-approval-surface",
+        "data-app-shell-active-page",
         "data-local-conversation-final-assistant",
         "data-app-action-sidebar-thread-active",
         "data-app-action-sidebar-thread-id",
@@ -2114,10 +2168,8 @@ function installEvaSkinUi(config) {
     panelHead.removeEventListener("pointerup", onDragEnd);
     panelHead.removeEventListener("pointercancel", onDragEnd);
     panel.remove();
-    settingsButton.remove();
-    clockHud.remove();
+    tools.remove();
     portrait.remove();
-    tpsHud.remove();
     try {
       delete root.dataset.evaPortrait;
       delete root.dataset.evaClockHud;

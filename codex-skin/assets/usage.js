@@ -31,40 +31,84 @@ function usageTokenTotals(result) {
   return { lifetimeTokens: validCount(total) ? total : null, latestDay };
 }
 
+// Codex 26.1209 routes reads through its already-loaded desktop entry module.
+// Only reuse the packaged module's cache. Never execute a module factory or
+// discover services on a website inside the embedded browser.
+async function evaDesktopUsageService(view, load = (src) => import(src)) {
+  if (view.location?.protocol !== "app:" || view.location.host !== "-" || !view.document?.scripts) return null;
+  const entry = Array.from(view.document.scripts).findLast((script) =>
+    script.type === "module" && /^app:\/\/-\/assets\/\d+\.[a-f0-9]+\.js$/.test(script.src));
+  if (!entry) return null;
+  try {
+    const runtime = await load(entry.src);
+    const services = runtime?.__webpack_require__?.c?.GaA7?.exports?.appServices;
+    return typeof services?.appServer?.request === "function" ? services.appServer : null;
+  } catch {
+    return null;
+  }
+}
+
+function evaLocalThreadId(value) {
+  return /^(?:local:)?[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value || "")
+    ? value.toLowerCase().replace(/^local:/, "") : null;
+}
+
 function readEvaDesktopResult(view, signal, method, project, params) {
   const bridge = view.electronBridge;
-  if (signal.aborted || typeof bridge?.sendMessageFromView !== "function") {
+  if (signal.aborted || !bridge) {
     return Promise.resolve(null);
   }
 
   return new Promise((resolve) => {
     const id = `eva-usage:${view.crypto.randomUUID()}`;
+    const timeoutMs = 8000;
+    let finished = false;
     const finish = (value) => {
+      if (finished) return;
+      finished = true;
       clearTimeout(timeout);
       view.removeEventListener("message", receive);
       signal.removeEventListener("abort", cancel);
       resolve(value);
     };
     const cancel = () => finish(null);
-    const receive = (event) => {
-      if (event.source !== view || event.origin !== view.location.origin) return;
-      const { type, hostId, message } = event.data ?? {};
+    const accept = (data) => {
+      const { type, hostId, message } = data ?? {};
       if (type !== "mcp-response" || hostId !== "local" || message?.id !== id) return;
       const result = message.result;
       finish(!message.error && result && typeof result === "object" ? project(result) : null);
     };
-    const timeout = setTimeout(cancel, 8000);
+    const receive = (event) => {
+      if (event.source === view && event.origin === view.location.origin) accept(event.data);
+    };
+    const timeout = setTimeout(cancel, timeoutMs);
     view.addEventListener("message", receive);
     signal.addEventListener("abort", cancel, { once: true });
-    try {
-      Promise.resolve(bridge.sendMessageFromView({
-        type: "mcp-request",
+    async function send() {
+      const service = await evaDesktopUsageService(view);
+      if (finished) return;
+      const request = params ? { id, method, params } : { id, method };
+      if (!service) {
+        await bridge.sendMessageFromView({ type: "mcp-request", hostId: "local", request });
+        return;
+      }
+      // Desktop may deliver a response directly or post it to this same window.
+      const reply = await service.request({
         hostId: "local",
-        request: params ? { id, method, params } : { id, method },
-      })).catch(cancel);
-    } catch {
-      cancel();
+        request: { ...request, params: params ?? (method === "account/rateLimits/read"
+          ? { excludeResetCreditDetails: true } : {}) },
+        source: method === "thread/read" ? "thread" : "account",
+        priority: "background",
+        timeoutMs,
+        expiresAtMs: Date.now() + timeoutMs,
+      });
+      try {
+        if (reply && !finished) accept(reply);
+      } finally {
+        reply?.[Symbol.dispose]?.();
+      }
     }
+    send().catch(cancel);
   });
 }
 
@@ -77,6 +121,8 @@ async function readEvaAccountUsage(view, signal) {
 }
 
 function readEvaThreadRollout(view, signal, threadId) {
+  threadId = evaLocalThreadId(threadId);
+  if (!threadId) return Promise.resolve(null);
   return readEvaDesktopResult(view, signal, "thread/read", (result) => {
     const thread = result.thread;
     return thread?.id === threadId && typeof thread.path === "string" ? thread.path : null;
@@ -258,7 +304,6 @@ function installEvaComposerUsage({ overlay, t, locale, onOpen }) {
 
   const markerSelector = "[data-above-composer-conversation-id]";
   const inactive = "[data-app-shell-active-page='false'], [aria-hidden='true'], [inert], [hidden]";
-  const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
   let current = null;
   let snapshot = null;
   let rollout = null;
@@ -427,8 +472,8 @@ function installEvaComposerUsage({ overlay, t, locale, onOpen }) {
       if (!trailing || !main || row.closest(inactive) ||
         row.clientWidth === 0 || getComputedStyle(row).visibility !== "visible") continue;
       const marker = [...main.querySelectorAll(markerSelector)].find((node) => !node.closest(inactive));
-      const id = marker?.getAttribute("data-above-composer-conversation-id")?.trim();
-      if (uuid.test(id || "")) return { row, leading, trailing, id: id.toLowerCase() };
+      const id = evaLocalThreadId(marker?.getAttribute("data-above-composer-conversation-id")?.trim());
+      if (id) return { row, leading, trailing, id };
     }
     return null;
   }
