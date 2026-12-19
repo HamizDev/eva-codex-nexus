@@ -66,7 +66,7 @@ test("主题与 payload 版本稳定且可切换", () => {
   assert.equal(isDriver("asuka"), true);
   assert.equal(isDriver("rei"), true);
   assert.equal(isDriver("system"), false);
-  assert.equal(SKIN_VERSION, "0.4.13");
+  assert.equal(SKIN_VERSION, "0.4.14");
   const asuka = loadPayload("asuka");
   const rei = loadPayload("rei");
   assert.equal(asuka.driver, "asuka");
@@ -877,34 +877,14 @@ test("设置面板支持折叠浮层、自由拖动和四语言切换", () => {
   );
 });
 
-test("输出速度 HUD 使用真实流式正文并标明估算", () => {
+test("输出速度 HUD 由会话用量驱动，不采样正文", () => {
   const js = fs.readFileSync(path.join(root, "assets", "skin-ui.js"), "utf8");
+  const usage = fs.readFileSync(path.join(root, "assets", "usage.js"), "utf8");
   const css = fs.readFileSync(path.join(root, "assets", "eva-skin.css"), "utf8");
-  for (const fragment of [
-    "eva-tps-hud",
-    "estimateTokens",
-    "assistantTokenCache",
-    "nodeTokenCount",
-    "TPS_TOKEN_WEIGHTS",
-    "TPS_WINDOW_MS = 2400",
-    "TPS_SAMPLE_MS = 320",
-    "sampleWindowRate",
-    "[data-turn-key]",
-    'data-markdown-text-style="assistant-message"',
-    "setInterval(sampleTps, TPS_SAMPLE_MS)",
-    "tok/s",
-    "EST",
-    "PEAK",
-    "AVG",
-    "tps: true",
-  ]) {
-    assert.ok(js.includes(fragment), `missing tps contract: ${fragment}`);
-  }
-  assert.ok(!js.includes("setInterval(sampleTps, 400)"));
-  assert.ok(!js.includes("cjkCount +"));
-  assert.doesNotMatch(js, /\.map\(\(node\) => node\.textContent \|\| ""\)/);
+  assert.match(usage, /onSpeedChange\(snapshot\?\.outputSpeed \?\? null\)/);
+  assert.match(js, /onSpeedChange: paintTps/);
+  assert.doesNotMatch(js, /estimateTokens|sampleWindowRate|setInterval\(sampleTps/);
   assert.match(css, /#eva-codex-skin-overlay \.eva-tps-hud\s*\{/);
-  assert.match(css, /@keyframes eva-tps-in/);
 });
 
 test("默认音频音量提高且语音播放时继续压低 BGM", () => {
@@ -946,7 +926,6 @@ test("启动层四语言文案完成校对并同步更新同步页", () => {
     "完了通知ボイス",
     'on: "オン"',
     'off: "オフ"',
-    "スライディングウィンドウ",
     "機械艙門過渡",
     "メカニカルハッチ",
     "Mechanical hatch",
@@ -1021,8 +1000,8 @@ test("主题资源不包含角色图片或远程引用", () => {
 test("选择器合同保留稳定锚点", () => {
   const selectors = JSON.parse(fs.readFileSync(path.join(root, "selectors.json"), "utf8"));
   assert.equal(selectors.schema, "eva-codex-skin-selectors/1");
-  assert.equal(selectors.verifiedAgainst.codexVersion, "26.1209.2770.0");
-  assert.equal(selectors.verifiedAgainst.renderer, "Chromium 159.0.8154.59");
+  assert.equal(selectors.verifiedAgainst.codexVersion, "26.1215.5372.0");
+  assert.equal(selectors.verifiedAgainst.renderer, "Chromium 159.0.8154.113");
   assert.match(selectors.selectors.header, /data-app-shell-titlebar/);
   assert.match(selectors.selectors.runStopButton, /aria-label="Stop generation"/);
   assert.match(selectors.selectors.queuedAction, /aria-label="Queued message actions"/);

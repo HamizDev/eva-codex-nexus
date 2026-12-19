@@ -6,6 +6,7 @@ const TAIL_LIMIT = 2 * 1024 * 1024;
 const READ_CHUNK = 32 * 1024;
 const CACHE_LIMIT = 24;
 const MAX_HEADER_BYTES = 64 * 1024;
+const OUTPUT_SAMPLE_LIMIT = 12;
 
 function isWithin(child, root) {
   const relative = path.relative(root, child);
@@ -31,17 +32,17 @@ function safeCount(value) {
   return Number.isSafeInteger(value) && value >= 0 ? value : null;
 }
 
-function usageFromLine(line) {
-  if (!/"type"\s*:\s*"event_msg"/.test(line) || !/"type"\s*:\s*"token_count"/.test(line)) return null;
-  let record;
+function parseUsageEvent(line) {
+  if (!/"type"\s*:\s*"(?:token_count|AgentMessage|task_started)"/.test(line)) return null;
   try {
-    record = JSON.parse(line);
+    const record = JSON.parse(line);
+    return record?.type === "event_msg" ? record.payload : null;
   } catch {
     return null;
   }
+}
 
-  if (record?.type !== "event_msg" || record?.payload?.type !== "token_count") return null;
-  const info = record.payload.info;
+function tokenUsage(info) {
   const totals = info?.total_token_usage;
   const totalTokens = safeCount(totals?.total_tokens);
   if (totalTokens === null) return null;
@@ -63,8 +64,28 @@ function usageFromLine(line) {
   return usage;
 }
 
-function copyUsage(value) {
-  return value === null ? null : { ...value };
+function outputSample(event) {
+  const tokens = safeCount(event.content_token_count);
+  const start = safeCount(event.started_at_ms);
+  const end = safeCount(event.completed_at_ms);
+  return tokens > 0 && start > 0 && end > start ? { tokens, durationMs: end - start } : null;
+}
+
+function withOutputSpeed(usage, newestFirst) {
+  if (!usage || newestFirst.length === 0) return usage;
+  const rates = newestFirst.map(({ tokens, durationMs }) => tokens / (durationMs / 1000));
+  const tokens = newestFirst.reduce((sum, sample) => sum + sample.tokens, 0);
+  const durationMs = newestFirst.reduce((sum, sample) => sum + sample.durationMs, 0);
+  return {
+    ...usage,
+    outputSpeed: {
+      ...newestFirst[0],
+      latest: rates[0],
+      peak: Math.max(...rates),
+      average: tokens / (durationMs / 1000),
+      rates: rates.reverse(),
+    },
+  };
 }
 
 async function readAt(handle, position, length) {
@@ -91,11 +112,16 @@ async function readFirstLine(handle, size) {
   return line.endsWith("\r") ? line.slice(0, -1) : line;
 }
 
-async function readLatestUsage(handle, size) {
+async function readLatestUsage(handle, size, threadId) {
   const start = Math.max(0, size - TAIL_LIMIT);
   let carry = Buffer.alloc(0);
   let discardingPartialTail = size > 0;
   let firstChunk = true;
+  let usage = null;
+  let speedTurn = null;
+  let speedComplete = false;
+  const samples = [];
+  const sampledItems = new Set();
   for (let end = size; end > start;) {
     const chunkStart = Math.max(start, end - READ_CHUNK);
     const chunk = await readAt(handle, chunkStart, end - chunkStart);
@@ -126,9 +152,26 @@ async function readLatestUsage(handle, size) {
     }
     for (let index = lines.length - 1; index >= (chunkStart === 0 ? 0 : 1); index -= 1) {
       const lineBytes = lines[index].at(-1) === 0x0d ? lines[index].subarray(0, -1) : lines[index];
-      if (!lineBytes.length) continue;
-      const usage = usageFromLine(lineBytes.toString("utf8"));
-      if (usage) return usage;
+      if (!lineBytes.includes('"event_msg"')) continue;
+      const event = parseUsageEvent(lineBytes.toString("utf8"));
+      if (!event) continue;
+      if (!usage && event.type === "token_count") usage = tokenUsage(event.info);
+      if (!speedComplete && event.type === "item_completed" && event.item?.type === "AgentMessage" &&
+        typeof event.thread_id === "string" && event.thread_id.toLowerCase() === threadId &&
+        typeof event.turn_id === "string" && event.turn_id && typeof event.item.id === "string" && event.item.id) {
+        if (speedTurn && event.turn_id !== speedTurn) {
+          speedComplete = true;
+        } else if (!sampledItems.has(event.item.id)) {
+          speedTurn = event.turn_id;
+          sampledItems.add(event.item.id);
+          const sample = outputSample(event);
+          if (sample) samples.push(sample);
+          // Missing timing on the newest output must not promote an older one.
+          if (samples.length === 0 || samples.length >= OUTPUT_SAMPLE_LIMIT) speedComplete = true;
+        }
+      }
+      if (speedTurn && event.type === "task_started" && event.turn_id === speedTurn) speedComplete = true;
+      if (usage && speedComplete) return withOutputSpeed(usage, samples);
     }
 
     // Keep the leftmost unfinished line together with its delimiter so the
@@ -140,7 +183,7 @@ async function readLatestUsage(handle, size) {
       carry = firstNewline < 0 ? bytes : bytes.subarray(0, firstNewline + 1);
     }
   }
-  return null;
+  return withOutputSpeed(usage, samples);
 }
 
 function headerMatches(line, threadId) {
@@ -172,7 +215,7 @@ function basenameMatches(filePath, threadId) {
  * Creates a bounded, read-only reader for a single thread's Codex rollout.
  * The returned function accepts only current-thread metadata paths under the
  * Codex sessions directories and returns the newest cumulative token snapshot
- * with the current context usage and limit when both are reported.
+ * with reported context usage and completed assistant-output timing when available.
  */
 export function createThreadUsageReader(codexHome) {
   const cache = new Map();
@@ -239,7 +282,7 @@ export function createThreadUsageReader(codexHome) {
       if (cached?.signature === signature) {
         cache.delete(key);
         cache.set(key, cached);
-        return copyUsage(cached.value);
+        return structuredClone(cached.value);
       }
 
       handle = await open(realFile, "r");
@@ -251,14 +294,14 @@ export function createThreadUsageReader(codexHome) {
       const identity = headerMatches(firstLine, threadId);
       if (!identity.valid || (!identity.found && !basenameMatches(realFile, threadId))) return null;
 
-      const value = await readLatestUsage(handle, details.size);
+      const value = await readLatestUsage(handle, details.size, threadId.toLowerCase());
 
       const finalDetails = await handle.stat();
       if (fileSignature(finalDetails) !== signature) return null;
 
       cache.set(key, { signature, value });
       while (cache.size > CACHE_LIMIT) cache.delete(cache.keys().next().value);
-      return copyUsage(value);
+      return structuredClone(value);
     } catch {
       return null;
     } finally {

@@ -9,26 +9,25 @@
 为**官方 Codex 桌面客户端**打造的 EVA 双角色皮肤，不是另做一个 Codex 工作台。<br />
 明日香的红与黑，绫波丽的白与蓝；侧栏、项目、会话、输入框、审批与快捷键仍保持 Codex 原生。
 
-[![Version](https://img.shields.io/badge/version-v0.4.13-b62026)](CHANGELOG.md) [![License](https://img.shields.io/badge/code-MIT-176b91)](LICENSE) [![Platform](https://img.shields.io/badge/platform-Windows-236c9d)](#环境要求)
+[![Version](https://img.shields.io/badge/version-v0.4.14-b62026)](CHANGELOG.md) [![License](https://img.shields.io/badge/code-MIT-176b91)](LICENSE) [![Platform](https://img.shields.io/badge/platform-Windows-236c9d)](#环境要求)
 
 [**下载当前源码**](https://github.com/HamizDev/eva-codex-nexus/archive/refs/heads/main.zip) · [安装](#安装) · [使用流程](#使用流程) · [启动动画](#eva-启动素材包) · [更新日志](CHANGELOG.md) · [问题反馈](https://github.com/HamizDev/eva-codex-nexus/issues)
 
-`eva-codex-nexus` · 当前版本 **v0.4.13（开发预览）**<br />
-兼容性基线 · `OpenAI.Codex 26.1209.2770.0` · Chromium `159.0.8154.59`
+`eva-codex-nexus` · 当前版本 **v0.4.14（开发预览）**<br />
+兼容性基线 · `OpenAI.Codex 26.1215.5372.0` · Chromium `159.0.8154.113`
 
 </div>
 
 > 非官方项目，与 OpenAI、Studio Khara、Gainax 及相关权利方均无关联。
 
-## v0.4.13 更新亮点
+## v0.4.14 更新亮点
 
-- **用量恢复显示**　适配新版 Codex 的读取方式，修复账户额度、Token 汇总和本地会话统计加载失败。
-- **右侧面板不再被遮挡**　打开工具或摘要时，设置、时钟和输出速度会优先移到顶部菜单的空白处。窄窗口下，找滑杆图标即可打开设置。
-- **启动与切换更稳定**　修复收起侧栏后可能出现的启动超时。切换会话后，计速和语音提醒会忽略后台页面。
+- **输出速度实测**　HUD 和输入框用量详情显示最近一段回复的实测 `tok/s`。每段完成并写入计量后刷新。
+- **新版 Codex 兼容**　复核 Microsoft Store Codex `26.1215.5372.0` 的侧栏、菜单、输入框、右侧浏览器和两套主题。
 
 **已有用户升级**　先保存工作并退出 Codex。使用 Git 安装的用户可在仓库目录运行 `git pull --ff-only`，再从桌面「EVA Codex」启动。使用 ZIP 的用户请[下载新版](https://github.com/HamizDev/eva-codex-nexus/archive/refs/heads/main.zip)，解压到新目录并运行 `Install-EVA-DesktopShortcut.cmd` 更新快捷方式。
 
-[查看完整更新说明](CHANGELOG.md#v0413--2026-12-13) · [首次安装](#安装)
+[查看完整更新说明](CHANGELOG.md#v0414--2026-12-20) · [首次安装](#安装)
 
 <details>
 <summary>查看早期版本演进</summary>
@@ -116,13 +115,13 @@ AI 安装时最重要的判断是：**默认安装必须自动带入 `eva-theme/
 - Token 汇总显示最近有记录的一日及其日期，并显示服务返回的账户累计数量。
 - 展开用量分组、重新打开该面板或点击「重新整理」时读取数据。
 
-界面上的 `EST` 速度 HUD 继续以当前回答的文本增量估算 `tok/s`、峰值和均值。
-
 ## 当前会话统计
 
 打开已有用量记录的本地会话时，输入框底栏中间显示累计 Token 和缓存命中率。EVA 读取当前会话的累计计量快照，用缓存输入 Token 除以输入 Token 计算命中率。切换会话时会重新读取对应的记录。底栏空间逐渐缩小时，入口依次显示简短的统计、累计 Token 和图标，为原生按钮留出位置。 [用量指标参考](https://github.com/JiaYang-BUAA/Codex-Desktop-Usage-Monitor-Windows/blob/main/docs/data-sources.md)
 
-点击这条统计可打开「用量详情」。上下文试管按 Codex 最近一次记录的占用量和容量显示液位、百分比与剩余比例。旁边显示本会话的输入、输出、累计 Token、缓存命中率和官方订阅额度，数字可以选取复制。窗口缩窄时面板会重新排布，按 Esc、点击外部或将键盘焦点移出即可关闭。 [试管效果参考](https://github.com/RMvdesi/obsidian-prism#2-optical-details-context-vial--effort-slider--cut-crystal)
+点击这条统计可打开「用量详情」。上下文试管按 Codex 最近一次记录的占用量和容量显示液位、百分比与剩余比例。旁边显示本会话的输入、输出、累计 Token、缓存命中率、最近一段输出速度和官方订阅额度，数字可以选取复制。窗口缩窄时面板会重新排布，按 Esc、点击外部或将键盘焦点移出即可关闭。 [试管效果参考](https://github.com/RMvdesi/obsidian-prism#2-optical-details-context-vial--effort-slider--cut-crystal)
+
+`LAST` 是最近一段已完成的输出速度，由 Codex 上报的 Token 数除以该段输出耗时。波形每点对应一段已完成的输出。峰值和均值使用同一轮最近最多 12 段记录，均值按总 Token 数除以总输出耗时计算。当前会话没有可用的输出计量时隐藏该数值。 [Codex 输出计量字段](https://github.com/openai/codex/blob/main/codex-rs/protocol/src/protocol.rs)
 
 桌面快捷方式通过 `wscript.exe` 调用隐藏的 `Start-EVA.vbs`。官方 Codex 图标缓存到 `%LOCALAPPDATA%\EVACodexSkin\codex-shortcut.ico`，可跨 Store 版本复用。已有快捷方式会在下次启动时迁移，也可以运行 `Install-EVA-DesktopShortcut.cmd` 立即更新。
 
@@ -166,12 +165,12 @@ Import-EVA-Theme.cmd
 
 | 项目 | 本机构建/验证值 |
 | --- | --- |
-| 皮肤版本 | `0.4.13` |
-| 构建/验证日期 | `2026-12-13` |
+| 皮肤版本 | `0.4.14` |
+| 构建/验证日期 | `2026-12-20` |
 | EVA 素材快照 | `0.51.2` / `f8b96381ceda724c58e79ec375e0dfe08d244349`，20 个文件、`11,141,369` 字节 |
-| 官方 Codex Appx | `OpenAI.Codex 26.1209.2770.0` |
-| Codex 包全名 | `OpenAI.Codex_26.1209.2770.0_x64__2p2nqsd0c76g0` |
-| Renderer | Chromium `159.0.8154.59`，V8 `15.9.128.52` |
+| 官方 Codex Appx | `OpenAI.Codex 26.1215.5372.0` |
+| Codex 包全名 | `OpenAI.Codex_26.1215.5372.0_x64__2p2nqsd0c76g0` |
+| Renderer | Chromium `159.0.8154.113`，V8 `15.9.128.73` |
 | Windows | Windows 11 `10.0.26300`，x64 |
 | 本机 Node.js | `v24.22.2`（最低要求 22） |
 | 本机 PowerShell | `7.6.9`；启动器同时保留 Windows PowerShell 5.1 兼容写法 |
@@ -201,6 +200,10 @@ Import-EVA-Theme.cmd
 - 如果官方客户端更新导致选择器失效，皮肤会降级为只注入颜色层；不会接管输入和审批。
 
 ## 验证状态
+
+在 Codex `26.1215.5372.0` 的独立 Store 窗口复核了两套主题、侧栏开关、顶部菜单、右侧浏览器和窄窗口设置。使用本地会话的实际 Token 数与输出耗时验证 HUD 和输入框用量详情，完成启动动画演练和启动器 `-VerifyOnly` 检查。
+
+Codex `26.1209.4107.0` 已通过兼容复核。在独立 Store 窗口检查了两套主题、侧栏开关、右侧摘要和内置浏览器、窄窗口与标题栏控件。账户用量能刷新，本地会话的累计 Token、缓存命中率和上下文占用能在输入框浮层查看。使用仓库素材走完驾驶员选择、同步和双舱门，启动器 `-VerifyOnly` 检查通过。
 
 在 Codex `26.1209.2770.0` 的独立 Store 窗口验证了两套主题、侧栏开关、右侧面板、会话占用提示和窄窗口布局。账户面板可读取额度和 Token 汇总。另用当前本地会话的只读元数据验证了累计 Token、缓存及上下文计量。
 

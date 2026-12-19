@@ -244,7 +244,7 @@ function installEvaSkinUi(config) {
       portraitStrength: "背景強度",
       portraitStrengthHint: "線稿背景透明度",
       tps: "輸出速度 HUD",
-      tpsHint: "依串流回覆文字估算 token，以平滑視窗顯示即時、峰值與平均速度",
+      tpsHint: "依 Codex 回報的 Token 數和輸出時間，在每段輸出完成後更新",
       hatch: "機械艙門過渡",
       hatchHint: "下次啟動的同步完成後播放雙側艙門開啟；跳過啟動時不播放",
       clock: "常駐時鐘",
@@ -277,8 +277,8 @@ function installEvaSkinUi(config) {
       decrease: "減小{label}",
       increase: "增大{label}",
       packUnavailable: "EVA 主題素材未匯入",
-      tpsAria: "估算輸出速度",
-      tpsTitle: "估算值：依 2.4 秒滑動視窗內的文字增量換算",
+      tpsAria: "最近一段輸出速度",
+      tpsTitle: "最近一段輸出共 {tokens} Token，耗時 {seconds} 秒。峰值與均值依該輪最近 12 段有計時的輸出計算。",
     },
     "zh-Hans": {
       panelTitle: "显示设置",
@@ -339,7 +339,7 @@ function installEvaSkinUi(config) {
       portraitStrength: "背景强度",
       portraitStrengthHint: "线稿背景透明度",
       tps: "输出速度 HUD",
-      tpsHint: "根据流式回复文字估算 token，以平滑窗口显示即时、峰值与平均速度",
+      tpsHint: "用 Codex 上报的 Token 数和输出耗时，在每段输出完成后更新",
       hatch: "机械舱门过渡",
       hatchHint: "下次启动的同步完成后播放双侧舱门开启；跳过启动时不播放",
       clock: "常驻时钟",
@@ -372,8 +372,8 @@ function installEvaSkinUi(config) {
       decrease: "减小{label}",
       increase: "增大{label}",
       packUnavailable: "EVA 主题素材未导入",
-      tpsAria: "估算输出速度",
-      tpsTitle: "估算值：根据 2.4 秒滑动窗口内的文字增量换算",
+      tpsAria: "最近一段输出速度",
+      tpsTitle: "最近一段输出共 {tokens} Token，耗时 {seconds} 秒。峰值和均值取自该轮最近 12 段有计时的输出。",
     },
     ja: {
       panelTitle: "表示設定",
@@ -434,7 +434,7 @@ function installEvaSkinUi(config) {
       portraitStrength: "背景強度",
       portraitStrengthHint: "線画背景の透明度",
       tps: "出力速度 HUD",
-      tpsHint: "ストリーミング本文から token を推定し、平滑化した現在・ピーク・平均速度を表示",
+      tpsHint: "Codex が報告するトークン数と出力時間を使い、各メッセージの完了時に更新",
       hatch: "メカニカルハッチ",
       hatchHint: "次回起動の同期完了後に左右のハッチを開放。スキップ時は再生しません",
       clock: "常駐クロック",
@@ -467,8 +467,8 @@ function installEvaSkinUi(config) {
       decrease: "{label}を下げる",
       increase: "{label}を上げる",
       packUnavailable: "EVA テーマ素材が未インポートです",
-      tpsAria: "推定出力速度",
-      tpsTitle: "推定値：2.4 秒のスライディングウィンドウ内の文字増分から換算",
+      tpsAria: "直近のメッセージ出力速度",
+      tpsTitle: "直近のメッセージは {tokens} トークン、{seconds} 秒。ピークと平均は同じターンで計測できた直近 12 件までを集計。",
     },
     en: {
       panelTitle: "DISPLAY CONFIG",
@@ -529,7 +529,7 @@ function installEvaSkinUi(config) {
       portraitStrength: "Background strength",
       portraitStrengthHint: "Line-art background opacity",
       tps: "Output speed HUD",
-      tpsHint: "Estimate tokens from streamed reply text with a smoothed rate window",
+      tpsHint: "Update after each message using the token count and output timing reported by Codex",
       hatch: "Mechanical hatch",
       hatchHint: "Open the twin hatches after sync on the next launch; skipped launches use a quick fade",
       clock: "Persistent clock",
@@ -562,8 +562,8 @@ function installEvaSkinUi(config) {
       decrease: "Decrease {label}",
       increase: "Increase {label}",
       packUnavailable: "EVA theme assets not imported",
-      tpsAria: "Estimated output speed",
-      tpsTitle: "EST: calculated from text growth in a 2.4-second sliding window",
+      tpsAria: "Latest message output speed",
+      tpsTitle: "Latest output took {seconds} s for {tokens} tokens. Peak and average cover up to 12 measured messages in that turn.",
     },
   });
   const t = (key, values = null) => {
@@ -650,6 +650,7 @@ function installEvaSkinUi(config) {
     t,
     locale: () => options.locale,
     onOpen: () => closePanel(),
+    onSpeedChange: paintTps,
   });
   const drivers = [
     { id: "asuka", unit: "02", nameKey: "driverAsuka", head: "asukaHead", portrait: "asukaPortrait", pick: "asukaPickVoice" },
@@ -721,10 +722,10 @@ function installEvaSkinUi(config) {
   tpsHud.setAttribute("role", "status");
   tpsHud.setAttribute("aria-live", "off");
   tpsHud.innerHTML = [
-    '<div class="eva-tps-line"><span class="eva-tps-value">0</span><small>tok/s</small><em>EST</em></div>',
+    '<div class="eva-tps-line"><span class="eva-tps-value"></span><small>tok/s</small><em>LAST</em></div>',
     '<svg class="eva-tps-spark" viewBox="0 0 100 22" preserveAspectRatio="none" aria-hidden="true">',
     '<polyline points="0,22 100,22"></polyline></svg>',
-    '<div class="eva-tps-meta"><span>PEAK <b>0</b></span><span>AVG <b>0</b></span></div>',
+    '<div class="eva-tps-meta"><span>PEAK <b></b></span><span>AVG <b></b></span></div>',
   ].join("");
   tools.prepend(tpsHud);
 
@@ -1142,8 +1143,6 @@ function installEvaSkinUi(config) {
     for (const [localeId, button] of languageButtons) {
       button.setAttribute("aria-pressed", String(localeId === locale));
     }
-    tpsHud.setAttribute("aria-label", t("tpsAria"));
-    tpsHud.title = t("tpsTitle");
     clockHud.title = t("clockHint");
     accountUsage.paint();
     composerUsage.paint();
@@ -1155,232 +1154,32 @@ function installEvaSkinUi(config) {
     }
   }
 
-  const TPS_WINDOW_MS = 2400;
-  const TPS_SAMPLE_MS = 320;
-  const TPS_TOKEN_WEIGHTS = Object.freeze({
-    han: 0.78,
-    kana: 0.82,
-    hangul: 1.12,
-    symbol: 1.2,
-    punctuation: 0.58,
-  });
+  let paintedSpeed = null;
+  let speedLanguage = null;
 
-  const tpsState = {
-    timer: null,
-    turnKey: null,
-    lastTokens: 0,
-    lastAt: 0,
-    current: 0,
-    peak: 0,
-    total: 0,
-    turnStartAt: 0,
-    lastChangeAt: 0,
-    lastSampleAt: 0,
-    history: [],
-    samples: [],
-  };
-  const assistantTokenCache = new WeakMap();
+  function paintTps(speed) {
+    const visible = options.tps && Boolean(speed) && !document.hidden && !bootOverlayActive();
+    tpsHud.hidden = !visible;
+    if (!visible || (speed === paintedSpeed && options.locale === speedLanguage)) return;
+    paintedSpeed = speed;
+    speedLanguage = options.locale;
 
-  function estimateTokens(text) {
-    const source = String(text || "");
-    if (!source) return 0;
-    const segments = source.match(
-      /\p{Script=Han}|\p{Script=Hiragana}|\p{Script=Katakana}|\p{Script=Hangul}|\p{Extended_Pictographic}|[A-Za-z0-9_]+|[^\s]/gu,
-    ) || [];
-    let tokens = 0;
-    for (const segment of segments) {
-      if (/^\p{Script=Han}$/u.test(segment)) tokens += TPS_TOKEN_WEIGHTS.han;
-      else if (/^[\p{Script=Hiragana}\p{Script=Katakana}]$/u.test(segment)) tokens += TPS_TOKEN_WEIGHTS.kana;
-      else if (/^\p{Script=Hangul}$/u.test(segment)) tokens += TPS_TOKEN_WEIGHTS.hangul;
-      else if (/^\p{Extended_Pictographic}$/u.test(segment)) tokens += TPS_TOKEN_WEIGHTS.symbol;
-      else if (/^[A-Za-z0-9_]+$/.test(segment)) tokens += Math.max(0.35, segment.length * 0.25);
-      else tokens += TPS_TOKEN_WEIGHTS.punctuation;
-    }
-    return Math.max(1, tokens);
-  }
+    const number = new Intl.NumberFormat(speedLanguage, { maximumFractionDigits: 1 });
+    const latest = number.format(speed.latest);
+    const tokens = number.format(speed.tokens);
+    const seconds = new Intl.NumberFormat(speedLanguage, { maximumFractionDigits: 3 }).format(speed.durationMs / 1000);
+    tpsValue.textContent = latest;
+    tpsPeak.textContent = number.format(speed.peak);
+    tpsAverage.textContent = number.format(speed.average);
+    tpsHud.setAttribute("aria-label", `${t("tpsAria")} ${latest} tok/s`);
+    tpsHud.title = t("tpsTitle", { tokens, seconds });
 
-  function nodeTokenCount(node) {
-    const text = node.textContent || "";
-    const previous = assistantTokenCache.get(node);
-    if (previous?.text === text) return previous.tokens;
-    let tokens;
-    if (previous && text.length > previous.length && text.startsWith(previous.text)) {
-      tokens = previous.tokens + estimateTokens(text.slice(previous.length));
-    } else {
-      tokens = estimateTokens(text);
-    }
-    assistantTokenCache.set(node, { text, length: text.length, tokens });
-    return tokens;
-  }
-
-  function tpsSnapshot() {
-    const turns = document.querySelectorAll("[data-turn-key]");
-    let turn = null;
-    for (let index = turns.length - 1; index >= 0; index -= 1) {
-      if (isActiveEvaNode(turns[index])) {
-        turn = turns[index];
-        break;
-      }
-    }
-    if (!turn) return null;
-    const key = turn.getAttribute("data-turn-key") || "";
-    const nodes = turn.querySelectorAll(
-      '[data-markdown-text-style="assistant-message"]',
-    );
-    let tokens = 0;
-    for (let index = 0; index < nodes.length; index += 1) {
-      const node = nodes[index];
-      if (index < nodes.length - 1) {
-        const cached = assistantTokenCache.get(node);
-        if (cached) {
-          tokens += cached.tokens;
-          continue;
-        }
-      }
-      tokens += nodeTokenCount(node);
-    }
-    return { key, tokens };
-  }
-
-  function resetTps(tokens = 0, now = performance.now()) {
-    tpsState.turnKey = null;
-    tpsState.lastTokens = tokens;
-    tpsState.lastAt = now;
-    tpsState.current = 0;
-    tpsState.peak = 0;
-    tpsState.total = 0;
-    tpsState.turnStartAt = 0;
-    tpsState.lastChangeAt = 0;
-    tpsState.lastSampleAt = now;
-    tpsState.history = [{ at: now, tokens }];
-    tpsState.samples = [];
-  }
-
-  function sampleWindowRate(now, tokens) {
-    const history = tpsState.history;
-    history.push({ at: now, tokens });
-    while (history.length > 1 && now - history[1].at >= TPS_WINDOW_MS) history.shift();
-    const base = history[0];
-    const span = Math.max(0, (now - base.at) / 1000);
-    if (span < 0.45 || tokens <= base.tokens) return 0;
-    return (tokens - base.tokens) / span;
-  }
-
-  function drawTps() {
-    const samples = tpsState.samples;
-    const peak = Math.max(1, ...samples);
-    const width = 100;
-    const height = 22;
-    let points;
-    if (samples.length === 0) {
-      points = `0,${height} 100,${height}`;
-    } else if (samples.length === 1) {
-      const y = height - Math.max(1, (samples[0] / peak) * (height - 3));
-      points = `0,${y.toFixed(1)} 100,${y.toFixed(1)}`;
-    } else {
-      const step = width / (samples.length - 1);
-      points = samples.map((value, index) => {
-        const y = height - Math.max(1, (value / peak) * (height - 3));
-        return `${(index * step).toFixed(1)},${y.toFixed(1)}`;
-      }).join(" ");
-    }
+    const ceiling = Math.max(1, speed.peak);
+    const y = (rate) => (21 - Math.min(rate / ceiling, 1) * 18).toFixed(1);
+    const points = speed.rates.length > 1
+      ? speed.rates.map((rate, index) => `${(100 * index / (speed.rates.length - 1)).toFixed(1)},${y(rate)}`).join(" ")
+      : `0,${y(speed.latest)} 100,${y(speed.latest)}`;
     tpsSpark.setAttribute("points", points);
-  }
-
-  function showTps() {
-    if (!tpsHud.hidden) {
-      drawTps();
-      return;
-    }
-    tpsHud.hidden = false;
-    drawTps();
-  }
-
-  function hideTps() {
-    tpsHud.hidden = true;
-    tpsState.current = 0;
-    tpsState.samples = [];
-  }
-
-  function sampleTps() {
-    if (
-      disposed ||
-      !options.tps ||
-      document.visibilityState === "hidden" ||
-      bootOverlayActive()
-    ) return;
-    const now = performance.now();
-    const running = isTaskRunning();
-    if (tpsState.lastSampleAt && now - tpsState.lastSampleAt > TPS_WINDOW_MS * 2) {
-      resetTps(tpsState.lastTokens, now);
-    }
-    tpsState.lastSampleAt = now;
-    if (!running && tpsHud.hidden && now - tpsState.lastChangeAt > 2400) return;
-    const snapshot = tpsSnapshot();
-    if (!snapshot) {
-      if (tpsState.turnKey !== null) resetTps(0, now);
-      if (!tpsHud.hidden) hideTps();
-      return;
-    }
-
-    if (tpsState.turnKey !== snapshot.key) {
-      resetTps(snapshot.tokens, now);
-      tpsState.turnKey = snapshot.key;
-      hideTps();
-    }
-
-    const previousTokens = tpsState.lastTokens;
-    const delta = Math.max(0, snapshot.tokens - previousTokens);
-    const windowRate = sampleWindowRate(now, snapshot.tokens);
-    if (delta > 0.01) {
-      if (!tpsState.turnStartAt) {
-        tpsState.turnStartAt = tpsState.lastAt || now;
-      }
-      tpsState.total += delta;
-      tpsState.lastChangeAt = now;
-    }
-    tpsState.current = now - tpsState.lastChangeAt < 1200 ? windowRate : 0;
-    tpsState.peak = Math.max(tpsState.peak, tpsState.current);
-
-    tpsState.lastTokens = snapshot.tokens;
-    tpsState.lastAt = now;
-    const active = running || now - tpsState.lastChangeAt < 1600;
-    if (!active) {
-      if (now - tpsState.lastChangeAt > 2400) hideTps();
-      return;
-    }
-    if (tpsState.total <= 0 && tpsState.current <= 0) {
-      hideTps();
-      return;
-    }
-
-    tpsState.samples.push(tpsState.current);
-    if (tpsState.samples.length > 30) tpsState.samples.shift();
-    const activeSeconds = tpsState.turnStartAt && tpsState.lastChangeAt > tpsState.turnStartAt
-      ? (tpsState.lastChangeAt - tpsState.turnStartAt) / 1000
-      : 0;
-    const average = activeSeconds >= 0.45
-      ? tpsState.total / activeSeconds
-      : tpsState.current;
-    tpsValue.textContent = String(Math.max(0, Math.round(tpsState.current)));
-    tpsPeak.textContent = String(Math.max(0, Math.round(tpsState.peak)));
-    tpsAverage.textContent = String(Math.max(0, Math.round(average)));
-    showTps();
-  }
-
-  function startTps() {
-    if (tpsState.timer || disposed) return;
-    const now = performance.now();
-    const snapshot = tpsSnapshot();
-    resetTps(snapshot?.tokens || 0, now);
-    if (snapshot?.key) tpsState.turnKey = snapshot.key;
-    tpsState.timer = setInterval(sampleTps, TPS_SAMPLE_MS);
-  }
-
-  function stopTps() {
-    if (!tpsState.timer) return;
-    clearInterval(tpsState.timer);
-    tpsState.timer = null;
   }
 
   function mediaId(driver, kind) {
@@ -1542,11 +1341,6 @@ function installEvaSkinUi(config) {
       const id = mediaId(currentDriver, button.dataset.evaPreview);
       button.disabled = !id;
       button.title = id ? "" : t("needAssets");
-    }
-    if (options.tps) startTps();
-    else {
-      stopTps();
-      hideTps();
     }
   }
 
@@ -2132,7 +1926,6 @@ function installEvaSkinUi(config) {
     composerUsage.cleanup();
     stopAudio();
     stopTyping();
-    stopTps();
     stopClockHud();
     stopActivityMonitor();
     if (markerPollTimer) clearInterval(markerPollTimer);

@@ -33,6 +33,77 @@ function tokenCount(total, input, cached, extra = {}, infoFields = {}) {
   });
 }
 
+function assistantOutput(id, overrides = {}) {
+  return JSON.stringify({
+    type: "event_msg",
+    payload: {
+      type: "item_completed",
+      thread_id: THREAD_ID,
+      turn_id: "turn-current",
+      item: { type: "AgentMessage", id, content: [{ text: "正文与计量无关" }] },
+      content_token_count: 120,
+      started_at_ms: 1000,
+      completed_at_ms: 3000,
+      ...overrides,
+    },
+  });
+}
+
+test("uses native output counts and per-message durations for the latest turn", async (t) => {
+  const { sessions, readUsage } = await fixture(t);
+  const file = path.join(sessions, `rollout-${THREAD_ID}.jsonl`);
+  const newest = assistantOutput("second", { content_token_count: 180, started_at_ms: 121_000, completed_at_ms: 125_000 });
+  await writeFile(file, [
+    sessionMeta(),
+    assistantOutput("old", { turn_id: "turn-before", content_token_count: 999 }),
+    assistantOutput("first"),
+    assistantOutput("subagent", { thread_id: OTHER_THREAD_ID, content_token_count: 999 }),
+    newest,
+    newest,
+    tokenCount(52_000, 50_000, 47_000),
+    "",
+  ].join("\n"));
+  const expected = { tokens: 180, durationMs: 4000, latest: 45, peak: 60, average: 50, rates: [60, 45] };
+  const first = await readUsage(file, THREAD_ID);
+  assert.deepEqual(first.outputSpeed, expected);
+  first.outputSpeed.rates.push(999);
+  assert.deepEqual((await readUsage(file, THREAD_ID)).outputSpeed, expected);
+});
+
+test("omits speed when the newest message lacks native tokens or timing", async (t) => {
+  const { sessions, readUsage } = await fixture(t);
+  const file = path.join(sessions, `rollout-${THREAD_ID}.jsonl`);
+  for (const fields of [
+    { content_token_count: undefined },
+    { content_token_count: 0 },
+    { started_at_ms: undefined },
+    { completed_at_ms: 1000 },
+  ]) {
+    await writeFile(file, [
+      sessionMeta(),
+      assistantOutput("first"),
+      assistantOutput("newest", fields),
+      tokenCount(52_000, 50_000, 47_000),
+      "",
+    ].join("\n"));
+    assert.deepEqual(await readUsage(file, THREAD_ID), {
+      totalTokens: 52_000, inputTokens: 50_000, cachedInputTokens: 47_000,
+    });
+  }
+});
+
+test("updates speed after the completed output record is fully appended", async (t) => {
+  const { sessions, readUsage } = await fixture(t);
+  const file = path.join(sessions, `rollout-${THREAD_ID}.jsonl`);
+  const next = assistantOutput("second", { turn_id: "turn-next", content_token_count: 75 });
+  await writeFile(file, [sessionMeta(), tokenCount(52_000, 50_000, 47_000), assistantOutput("first"), next.slice(0, -1)].join("\n"));
+  assert.equal((await readUsage(file, THREAD_ID)).outputSpeed.latest, 60);
+  await appendFile(file, `${next.slice(-1)}\n`);
+  assert.deepEqual((await readUsage(file, THREAD_ID)).outputSpeed, {
+    tokens: 75, durationMs: 2000, latest: 37.5, peak: 37.5, average: 37.5, rates: [37.5],
+  });
+});
+
 test("returns the latest valid cumulative token snapshot without summing earlier snapshots", async (t) => {
   const { sessions, readUsage } = await fixture(t);
   const file = path.join(sessions, `rollout-${THREAD_ID}.jsonl`);

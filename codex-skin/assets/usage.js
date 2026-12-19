@@ -259,7 +259,7 @@ function composerUsageView(gap) {
   return gap < 180 ? "compact" : "full";
 }
 
-function installEvaComposerUsage({ overlay, t, locale, onOpen }) {
+function installEvaComposerUsage({ overlay, t, locale, onOpen, onSpeedChange }) {
   const badge = document.createElement("button");
   badge.type = "button";
   badge.className = "eva-composer-usage";
@@ -323,6 +323,7 @@ function installEvaComposerUsage({ overlay, t, locale, onOpen }) {
         language,
         number: new Intl.NumberFormat(language),
         compact: new Intl.NumberFormat(language, { notation: "compact", maximumFractionDigits: 1 }),
+        rate: new Intl.NumberFormat(language, { maximumFractionDigits: 1 }),
         percent: new Intl.NumberFormat(language, { style: "percent", maximumFractionDigits: 1 }),
       };
     }
@@ -337,7 +338,7 @@ function installEvaComposerUsage({ overlay, t, locale, onOpen }) {
 
   function renderPopover() {
     if (popover.hidden || !snapshot) return;
-    const { language, number, compact, percent } = formatters();
+    const { language, number, compact, rate, percent } = formatters();
     if (renderedSnapshot === snapshot && renderedLocale === language) return;
     if (renderedLocale !== language) {
       popover.lang = language;
@@ -372,6 +373,7 @@ function installEvaComposerUsage({ overlay, t, locale, onOpen }) {
       ["usageThreadInput", snapshot.inputTokens == null ? null : number.format(snapshot.inputTokens)],
       ["usageThreadOutput", snapshot.outputTokens == null ? null : number.format(snapshot.outputTokens)],
       ["usageThreadCache", cacheHit(percent)],
+      ["tpsAria", snapshot.outputSpeed ? `${rate.format(snapshot.outputSpeed.latest)} tok/s` : null],
     ];
     metrics.replaceChildren();
     for (const [label, value] of counts) {
@@ -506,6 +508,7 @@ function installEvaComposerUsage({ overlay, t, locale, onOpen }) {
   }
 
   function paint() {
+    onSpeedChange(snapshot?.outputSpeed ?? null);
     if (!current || !snapshot) {
       if (observedControls.size) {
         resizeObserver.disconnect();
