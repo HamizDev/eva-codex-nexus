@@ -66,7 +66,7 @@ test("主题与 payload 版本稳定且可切换", () => {
   assert.equal(isDriver("asuka"), true);
   assert.equal(isDriver("rei"), true);
   assert.equal(isDriver("system"), false);
-  assert.equal(SKIN_VERSION, "0.4.14");
+  assert.equal(SKIN_VERSION, "0.4.15");
   const asuka = loadPayload("asuka");
   const rei = loadPayload("rei");
   assert.equal(asuka.driver, "asuka");
@@ -877,14 +877,15 @@ test("设置面板支持折叠浮层、自由拖动和四语言切换", () => {
   );
 });
 
-test("输出速度 HUD 由会话用量驱动，不采样正文", () => {
+test("输出速度用当前会话的实测用量更新输入框和详情", () => {
   const js = fs.readFileSync(path.join(root, "assets", "skin-ui.js"), "utf8");
   const usage = fs.readFileSync(path.join(root, "assets", "usage.js"), "utf8");
   const css = fs.readFileSync(path.join(root, "assets", "eva-skin.css"), "utf8");
-  assert.match(usage, /onSpeedChange\(snapshot\?\.outputSpeed \?\? null\)/);
-  assert.match(js, /onSpeedChange: paintTps/);
+  assert.match(usage, /const speed = snapshot\.outputSpeed/);
+  assert.match(js, /showOutputSpeed: \(\) => options\.tps/);
   assert.doesNotMatch(js, /estimateTokens|sampleWindowRate|setInterval\(sampleTps/);
-  assert.match(css, /#eva-codex-skin-overlay \.eva-tps-hud\s*\{/);
+  assert.doesNotMatch(js + css, /eva-tps-hud/);
+  assert.match(css, /\.eva-composer-usage \.eva-usage-badge-speed\s*\{/);
 });
 
 test("默认音频音量提高且语音播放时继续压低 BGM", () => {

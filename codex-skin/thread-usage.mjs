@@ -7,6 +7,8 @@ const READ_CHUNK = 32 * 1024;
 const CACHE_LIMIT = 24;
 const MAX_HEADER_BYTES = 64 * 1024;
 const OUTPUT_SAMPLE_LIMIT = 12;
+const MIN_OUTPUT_DURATION_MS = 100;
+const MAX_OUTPUT_TOKENS_PER_SECOND = 10_000;
 
 function isWithin(child, root) {
   const relative = path.relative(root, child);
@@ -68,7 +70,12 @@ function outputSample(event) {
   const tokens = safeCount(event.content_token_count);
   const start = safeCount(event.started_at_ms);
   const end = safeCount(event.completed_at_ms);
-  return tokens > 0 && start > 0 && end > start ? { tokens, durationMs: end - start } : null;
+  if (!(tokens > 0) || !(start > 0) || end === null) return null;
+  const durationMs = end - start;
+  // Completion timestamps alone cannot tell whether a very short burst
+  // represents paced output. Keep these samples out of the speed statistics.
+  if (durationMs < MIN_OUTPUT_DURATION_MS || tokens * 1000 / durationMs > MAX_OUTPUT_TOKENS_PER_SECOND) return null;
+  return { tokens, durationMs };
 }
 
 function withOutputSpeed(usage, newestFirst) {

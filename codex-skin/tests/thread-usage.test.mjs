@@ -78,6 +78,8 @@ test("omits speed when the newest message lacks native tokens or timing", async 
     { content_token_count: 0 },
     { started_at_ms: undefined },
     { completed_at_ms: 1000 },
+    { completed_at_ms: 1099 },
+    { content_token_count: 20_001 },
   ]) {
     await writeFile(file, [
       sessionMeta(),

@@ -7,7 +7,7 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { createThreadUsageReader } from "./thread-usage.mjs";
 
-export const SKIN_VERSION = "0.4.14";
+export const SKIN_VERSION = "0.4.15";
 export const SKIN_ID = "eva-codex-skin";
 export const DEFAULT_PORT = 9345;
 export const EXACT_MAIN_URL = "app://-/index.html";

@@ -243,8 +243,8 @@ function installEvaSkinUi(config) {
       portraitHint: "隨明暗主題切換駕駛員",
       portraitStrength: "背景強度",
       portraitStrengthHint: "線稿背景透明度",
-      tps: "輸出速度 HUD",
-      tpsHint: "依 Codex 回報的 Token 數和輸出時間，在每段輸出完成後更新",
+      tps: "輸入欄輸出速度",
+      tpsHint: "在用量列顯示速度，每段正文完成後更新",
       hatch: "機械艙門過渡",
       hatchHint: "下次啟動的同步完成後播放雙側艙門開啟；跳過啟動時不播放",
       clock: "常駐時鐘",
@@ -252,7 +252,7 @@ function installEvaSkinUi(config) {
       scanline: "掃描線強度",
       scanlineHint: "調整全介面掃描線透明度；設為 0 可關閉",
       hudScale: "HUD 尺寸",
-      hudScaleHint: "調整常駐時鐘與輸出速度面板大小",
+      hudScaleHint: "調整常駐時鐘大小",
       replayBoot: "下次啟動重播",
       replayBootHint: "清除播放記錄，下次啟動時重新播放開機動畫",
       replayBootAction: "安排重播",
@@ -278,7 +278,10 @@ function installEvaSkinUi(config) {
       increase: "增大{label}",
       packUnavailable: "EVA 主題素材未匯入",
       tpsAria: "最近一段輸出速度",
-      tpsTitle: "最近一段輸出共 {tokens} Token，耗時 {seconds} 秒。峰值與均值依該輪最近 12 段有計時的輸出計算。",
+      tpsTitle: "Codex 記錄這段正文為 {tokens} Token，耗時 {seconds} 秒。統計採用該輪最近最多 12 段有效記錄。",
+      tpsMissing: "尚無有效的輸出計時",
+      tpsPeak: "峰值 {value} tok/s",
+      tpsAverage: "均速 {value} tok/s",
     },
     "zh-Hans": {
       panelTitle: "显示设置",
@@ -338,8 +341,8 @@ function installEvaSkinUi(config) {
       portraitHint: "随明暗主题切换驾驶员",
       portraitStrength: "背景强度",
       portraitStrengthHint: "线稿背景透明度",
-      tps: "输出速度 HUD",
-      tpsHint: "用 Codex 上报的 Token 数和输出耗时，在每段输出完成后更新",
+      tps: "输入框输出速度",
+      tpsHint: "在用量条显示速度，每段正文完成后更新",
       hatch: "机械舱门过渡",
       hatchHint: "下次启动的同步完成后播放双侧舱门开启；跳过启动时不播放",
       clock: "常驻时钟",
@@ -347,7 +350,7 @@ function installEvaSkinUi(config) {
       scanline: "扫描线强度",
       scanlineHint: "调整全界面扫描线透明度；设为 0 可关闭",
       hudScale: "HUD 尺寸",
-      hudScaleHint: "调整常驻时钟与输出速度面板大小",
+      hudScaleHint: "调整常驻时钟大小",
       replayBoot: "下次启动重播",
       replayBootHint: "清除播放记录，下次启动时重新播放开机动画",
       replayBootAction: "安排重播",
@@ -373,7 +376,10 @@ function installEvaSkinUi(config) {
       increase: "增大{label}",
       packUnavailable: "EVA 主题素材未导入",
       tpsAria: "最近一段输出速度",
-      tpsTitle: "最近一段输出共 {tokens} Token，耗时 {seconds} 秒。峰值和均值取自该轮最近 12 段有计时的输出。",
+      tpsTitle: "Codex 记录这段正文为 {tokens} Token，耗时 {seconds} 秒。统计采用该轮最近最多 12 段有效记录。",
+      tpsMissing: "暂无有效的输出计时",
+      tpsPeak: "峰值 {value} tok/s",
+      tpsAverage: "均速 {value} tok/s",
     },
     ja: {
       panelTitle: "表示設定",
@@ -433,8 +439,8 @@ function installEvaSkinUi(config) {
       portraitHint: "テーマに合わせてパイロットを切り替え",
       portraitStrength: "背景強度",
       portraitStrengthHint: "線画背景の透明度",
-      tps: "出力速度 HUD",
-      tpsHint: "Codex が報告するトークン数と出力時間を使い、各メッセージの完了時に更新",
+      tps: "入力欄の出力速度",
+      tpsHint: "使用量バーに表示し、各メッセージの完了時に更新",
       hatch: "メカニカルハッチ",
       hatchHint: "次回起動の同期完了後に左右のハッチを開放。スキップ時は再生しません",
       clock: "常駐クロック",
@@ -442,7 +448,7 @@ function installEvaSkinUi(config) {
       scanline: "スキャンライン強度",
       scanlineHint: "画面全体の走査線の透明度を調整。0 で無効",
       hudScale: "HUD サイズ",
-      hudScaleHint: "常駐クロックと出力速度パネルの大きさを調整",
+      hudScaleHint: "常駐クロックの大きさを調整",
       replayBoot: "次回起動時に再生",
       replayBootHint: "再生履歴を消去し、次回起動時にオープニングを再生",
       replayBootAction: "再生を予約",
@@ -468,7 +474,10 @@ function installEvaSkinUi(config) {
       increase: "{label}を上げる",
       packUnavailable: "EVA テーマ素材が未インポートです",
       tpsAria: "直近のメッセージ出力速度",
-      tpsTitle: "直近のメッセージは {tokens} トークン、{seconds} 秒。ピークと平均は同じターンで計測できた直近 12 件までを集計。",
+      tpsTitle: "Codex の計測では {tokens} トークン、{seconds} 秒。同じターンの有効な記録を直近 12 件まで集計。",
+      tpsMissing: "有効な出力時間の記録がありません",
+      tpsPeak: "ピーク {value} tok/s",
+      tpsAverage: "平均 {value} tok/s",
     },
     en: {
       panelTitle: "DISPLAY CONFIG",
@@ -528,8 +537,8 @@ function installEvaSkinUi(config) {
       portraitHint: "Switch pilot with the light or dark theme",
       portraitStrength: "Background strength",
       portraitStrengthHint: "Line-art background opacity",
-      tps: "Output speed HUD",
-      tpsHint: "Update after each message using the token count and output timing reported by Codex",
+      tps: "Composer output speed",
+      tpsHint: "Show speed in the usage bar after each message finishes",
       hatch: "Mechanical hatch",
       hatchHint: "Open the twin hatches after sync on the next launch; skipped launches use a quick fade",
       clock: "Persistent clock",
@@ -537,7 +546,7 @@ function installEvaSkinUi(config) {
       scanline: "Scanline strength",
       scanlineHint: "Adjust interface scanline opacity; set to 0 to disable",
       hudScale: "HUD scale",
-      hudScaleHint: "Resize the persistent clock and output speed panel",
+      hudScaleHint: "Resize the persistent clock",
       replayBoot: "Replay next launch",
       replayBootHint: "Clear the local launch record and replay the opening next time",
       replayBootAction: "Schedule replay",
@@ -563,7 +572,10 @@ function installEvaSkinUi(config) {
       increase: "Increase {label}",
       packUnavailable: "EVA theme assets not imported",
       tpsAria: "Latest message output speed",
-      tpsTitle: "Latest output took {seconds} s for {tokens} tokens. Peak and average cover up to 12 measured messages in that turn.",
+      tpsTitle: "Codex measured {tokens} tokens in {seconds} s. Statistics use up to 12 recent measurements from this turn.",
+      tpsMissing: "No valid output timing yet",
+      tpsPeak: "Peak {value} tok/s",
+      tpsAverage: "Average {value} tok/s",
     },
   });
   const t = (key, values = null) => {
@@ -650,7 +662,7 @@ function installEvaSkinUi(config) {
     t,
     locale: () => options.locale,
     onOpen: () => closePanel(),
-    onSpeedChange: paintTps,
+    showOutputSpeed: () => options.tps,
   });
   const drivers = [
     { id: "asuka", unit: "02", nameKey: "driverAsuka", head: "asukaHead", portrait: "asukaPortrait", pick: "asukaPickVoice" },
@@ -716,19 +728,6 @@ function installEvaSkinUi(config) {
   ].join("");
   overlay.appendChild(panel);
 
-  const tpsHud = document.createElement("div");
-  tpsHud.className = "eva-tps-hud";
-  tpsHud.hidden = true;
-  tpsHud.setAttribute("role", "status");
-  tpsHud.setAttribute("aria-live", "off");
-  tpsHud.innerHTML = [
-    '<div class="eva-tps-line"><span class="eva-tps-value"></span><small>tok/s</small><em>LAST</em></div>',
-    '<svg class="eva-tps-spark" viewBox="0 0 100 22" preserveAspectRatio="none" aria-hidden="true">',
-    '<polyline points="0,22 100,22"></polyline></svg>',
-    '<div class="eva-tps-meta"><span>PEAK <b></b></span><span>AVG <b></b></span></div>',
-  ].join("");
-  tools.prepend(tpsHud);
-
   const body = panel.querySelector(".eva-config-body");
   const packNode = panel.querySelector(".eva-config-pack");
   const panelTitle = panel.querySelector(".eva-config-head b");
@@ -737,10 +736,6 @@ function installEvaSkinUi(config) {
   const resetButton = panel.querySelector(".eva-config-reset");
   const panelHead = panel.querySelector(".eva-config-head");
   const clockHudValue = clockHud.querySelector("b");
-  const tpsValue = tpsHud.querySelector(".eva-tps-value");
-  const tpsPeak = tpsHud.querySelector(".eva-tps-meta b");
-  const tpsAverage = tpsHud.querySelectorAll(".eva-tps-meta b")[1];
-  const tpsSpark = tpsHud.querySelector(".eva-tps-spark polyline");
   const controls = [];
   const actionControls = [];
   const previewButtons = [];
@@ -1152,34 +1147,6 @@ function installEvaSkinUi(config) {
         if (panelOpen) setPanelPosition(panelLeft, panelTop);
       });
     }
-  }
-
-  let paintedSpeed = null;
-  let speedLanguage = null;
-
-  function paintTps(speed) {
-    const visible = options.tps && Boolean(speed) && !document.hidden && !bootOverlayActive();
-    tpsHud.hidden = !visible;
-    if (!visible || (speed === paintedSpeed && options.locale === speedLanguage)) return;
-    paintedSpeed = speed;
-    speedLanguage = options.locale;
-
-    const number = new Intl.NumberFormat(speedLanguage, { maximumFractionDigits: 1 });
-    const latest = number.format(speed.latest);
-    const tokens = number.format(speed.tokens);
-    const seconds = new Intl.NumberFormat(speedLanguage, { maximumFractionDigits: 3 }).format(speed.durationMs / 1000);
-    tpsValue.textContent = latest;
-    tpsPeak.textContent = number.format(speed.peak);
-    tpsAverage.textContent = number.format(speed.average);
-    tpsHud.setAttribute("aria-label", `${t("tpsAria")} ${latest} tok/s`);
-    tpsHud.title = t("tpsTitle", { tokens, seconds });
-
-    const ceiling = Math.max(1, speed.peak);
-    const y = (rate) => (21 - Math.min(rate / ceiling, 1) * 18).toFixed(1);
-    const points = speed.rates.length > 1
-      ? speed.rates.map((rate, index) => `${(100 * index / (speed.rates.length - 1)).toFixed(1)},${y(rate)}`).join(" ")
-      : `0,${y(speed.latest)} 100,${y(speed.latest)}`;
-    tpsSpark.setAttribute("points", points);
   }
 
   function mediaId(driver, kind) {

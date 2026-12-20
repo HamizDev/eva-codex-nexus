@@ -252,14 +252,20 @@ function contextUsage(snapshot) {
   return { used, capacity, ratio: used / capacity };
 }
 
-function composerUsageView(gap) {
+function composerUsageView(gap, showSpeed = false) {
   if (gap < 28) return "hidden";
+  if (showSpeed) {
+    if (gap < 84) return "icon";
+    if (gap < 128) return "speed";
+    if (gap < 180) return "count";
+    return gap < 304 ? "compact" : "full";
+  }
   if (gap < 44) return "icon";
   if (gap < 84) return "count";
   return gap < 180 ? "compact" : "full";
 }
 
-function installEvaComposerUsage({ overlay, t, locale, onOpen, onSpeedChange }) {
+function installEvaComposerUsage({ overlay, t, locale, onOpen, showOutputSpeed }) {
   const badge = document.createElement("button");
   badge.type = "button";
   badge.className = "eva-composer-usage";
@@ -267,6 +273,11 @@ function installEvaComposerUsage({ overlay, t, locale, onOpen, onSpeedChange }) 
   badge.setAttribute("aria-haspopup", "dialog");
   badge.setAttribute("aria-expanded", "false");
   badge.setAttribute("aria-controls", "eva-codex-usage-details");
+  const badgeTotals = document.createElement("span");
+  badgeTotals.className = "eva-usage-badge-totals";
+  const badgeSpeed = document.createElement("span");
+  badgeSpeed.className = "eva-usage-badge-speed";
+  badge.append(badgeTotals, badgeSpeed);
 
   const popover = document.createElement("section");
   popover.id = "eva-codex-usage-details";
@@ -284,7 +295,10 @@ function installEvaComposerUsage({ overlay, t, locale, onOpen, onSpeedChange }) 
     '<div class="eva-context-scale" aria-hidden="true"><span></span><span></span><span></span></div>',
     '<small class="eva-context-caption"><span></span><span hidden></span></small></section>',
     '<div class="eva-usage-popover-details">',
-    '<section class="eva-usage-thread"><h3></h3><dl class="eva-usage-metrics"></dl></section>',
+    '<section class="eva-usage-thread"><h3></h3><dl class="eva-usage-metrics"></dl>',
+    '<div class="eva-usage-speed-series" hidden>',
+    '<svg viewBox="0 0 100 22" preserveAspectRatio="none" aria-hidden="true"><polyline></polyline></svg>',
+    '<span></span><span></span></div></section>',
     '<section class="eva-usage-account"><h3></h3></section>',
     '</div></div>',
   ].join("");
@@ -297,6 +311,9 @@ function installEvaComposerUsage({ overlay, t, locale, onOpen, onSpeedChange }) 
   const ticks = contextPanel.querySelectorAll(".eva-context-scale span");
   const threadTitle = popover.querySelector(".eva-usage-thread h3");
   const metrics = popover.querySelector(".eva-usage-metrics");
+  const speedSeries = popover.querySelector(".eva-usage-speed-series");
+  const speedChart = speedSeries.querySelector("polyline");
+  const [speedPeak, speedAverage] = speedSeries.querySelectorAll("span");
   const accountTitle = popover.querySelector(".eva-usage-account h3");
   const account = createEvaAccountUsagePanel(t, locale, queuePaint);
   accountTitle.after(account.element);
@@ -324,6 +341,7 @@ function installEvaComposerUsage({ overlay, t, locale, onOpen, onSpeedChange }) 
         number: new Intl.NumberFormat(language),
         compact: new Intl.NumberFormat(language, { notation: "compact", maximumFractionDigits: 1 }),
         rate: new Intl.NumberFormat(language, { maximumFractionDigits: 1 }),
+        seconds: new Intl.NumberFormat(language, { maximumFractionDigits: 3 }),
         percent: new Intl.NumberFormat(language, { style: "percent", maximumFractionDigits: 1 }),
       };
     }
@@ -338,7 +356,7 @@ function installEvaComposerUsage({ overlay, t, locale, onOpen, onSpeedChange }) 
 
   function renderPopover() {
     if (popover.hidden || !snapshot) return;
-    const { language, number, compact, rate, percent } = formatters();
+    const { language, number, compact, rate, percent, seconds } = formatters();
     if (renderedSnapshot === snapshot && renderedLocale === language) return;
     if (renderedLocale !== language) {
       popover.lang = language;
@@ -368,12 +386,13 @@ function installEvaComposerUsage({ overlay, t, locale, onOpen, onSpeedChange }) 
       tick.textContent = context ? compact.format(Math.round(context.capacity * (3 - index) / 4)) : "";
     });
 
+    const speed = snapshot.outputSpeed;
     const counts = [
       ["usageTotal", number.format(snapshot.totalTokens)],
       ["usageThreadInput", snapshot.inputTokens == null ? null : number.format(snapshot.inputTokens)],
       ["usageThreadOutput", snapshot.outputTokens == null ? null : number.format(snapshot.outputTokens)],
       ["usageThreadCache", cacheHit(percent)],
-      ["tpsAria", snapshot.outputSpeed ? `${rate.format(snapshot.outputSpeed.latest)} tok/s` : null],
+      ["tpsAria", speed ? `${rate.format(speed.latest)} tok/s` : "—"],
     ];
     metrics.replaceChildren();
     for (const [label, value] of counts) {
@@ -383,8 +402,23 @@ function installEvaComposerUsage({ overlay, t, locale, onOpen, onSpeedChange }) 
       const data = document.createElement("dd");
       name.textContent = t(label);
       data.textContent = value;
+      if (label === "tpsAria") {
+        row.title = speed
+          ? t("tpsTitle", { tokens: number.format(speed.tokens), seconds: seconds.format(speed.durationMs / 1000) })
+          : t("tpsMissing");
+      }
       row.append(name, data);
       metrics.appendChild(row);
+    }
+    speedSeries.hidden = !(speed?.rates.length > 1);
+    if (!speedSeries.hidden) {
+      const length = speed.rates.length - 1;
+      const ceiling = Math.max(1, speed.peak);
+      const points = speed.rates.map((sample, index) =>
+        `${(100 * index / length).toFixed(1)},${(21 - 18 * sample / ceiling).toFixed(1)}`).join(" ");
+      speedChart.setAttribute("points", points);
+      speedPeak.textContent = t("tpsPeak", { value: rate.format(speed.peak) });
+      speedAverage.textContent = t("tpsAverage", { value: rate.format(speed.average) });
     }
     renderedSnapshot = snapshot;
     renderedLocale = language;
@@ -508,7 +542,6 @@ function installEvaComposerUsage({ overlay, t, locale, onOpen, onSpeedChange }) 
   }
 
   function paint() {
-    onSpeedChange(snapshot?.outputSpeed ?? null);
     if (!current || !snapshot) {
       if (observedControls.size) {
         resizeObserver.disconnect();
@@ -525,29 +558,34 @@ function installEvaComposerUsage({ overlay, t, locale, onOpen, onSpeedChange }) 
     const start = Math.max(bounds.left, ...visibleBounds(leading).map((rect) => rect.right));
     const end = Math.min(bounds.right, ...visibleBounds(trailing).map((rect) => rect.left));
     const gap = Math.floor(end - start - 14);
-    const view = composerUsageView(gap);
+    const showSpeed = showOutputSpeed();
+    const view = composerUsageView(gap, showSpeed);
     badge.hidden = view === "hidden";
     if (badge.hidden) {
       closePopover();
       return;
     }
-    const { number, compact, percent } = formatters();
+    const { number, compact, rate, percent } = formatters();
     const count = compact.format(snapshot.totalTokens);
     const hit = cacheHit(percent);
     const full = t("threadTokens", { value: number.format(snapshot.totalTokens) });
     const cache = t("threadCache", { value: hit });
-    const context = contextUsage(snapshot);
-    const ctx = context && gap >= 288 ? ` · CTX ${percent.format(context.ratio)}` : "";
     const text = {
-      icon: "",
       count,
       compact: `${count} · ${hit}`,
-      full: `${t("threadTokens", { value: count })} · ${cache}${ctx}`,
-    }[view];
+      full: `${t("threadTokens", { value: count })} · ${cache}`,
+    }[view] ?? "";
+    const speed = snapshot.outputSpeed;
+    const speedText = speed ? `${rate.format(speed.latest)} tok/s` : "— tok/s";
+    const label = showSpeed ? (speed ? `${t("tpsAria")} ${speedText}` : t("tpsMissing")) : "";
     badge.dataset.evaUsageView = view;
-    if (badge.textContent !== text) badge.textContent = text;
-    const detail = `${full} · ${cache}`;
-    badge.setAttribute("aria-label", detail);
+    badge.dataset.evaUsageSpeed = speed ? "measured" : "unavailable";
+    badgeTotals.hidden = !text;
+    badgeSpeed.hidden = !showSpeed || view === "icon";
+    if (badgeTotals.textContent !== text) badgeTotals.textContent = text;
+    if (badgeSpeed.textContent !== speedText) badgeSpeed.textContent = speedText;
+    const detail = [full, cache, label].filter(Boolean).join(" · ");
+    if (badge.getAttribute("aria-label") !== detail) badge.setAttribute("aria-label", detail);
     badge.title = `${t("usageDetails")}\n${detail}`;
     badge.style.left = `${(start + end) / 2 - bounds.left}px`;
     badge.style.maxWidth = `${gap}px`;

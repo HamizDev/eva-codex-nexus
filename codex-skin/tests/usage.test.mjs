@@ -31,6 +31,12 @@ test("composer usage fits compact controls into the available gap", () => {
   for (const [gap, view] of layouts) {
     assert.equal(usage.composerUsageView(gap), view);
   }
+
+  const speedLayouts = new Map([[27, "hidden"], [28, "icon"], [82, "icon"], [84, "speed"],
+    [127, "speed"], [128, "count"], [179, "count"], [180, "compact"], [303, "compact"], [304, "full"]]);
+  for (const [gap, view] of speedLayouts) {
+    assert.equal(usage.composerUsageView(gap, true), view);
+  }
 });
 
 function messageEvent(data, source, origin) {

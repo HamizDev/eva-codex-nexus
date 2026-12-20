@@ -570,48 +570,51 @@ html[data-eva-skin] [role="dialog"][data-eva-summary-dialog] {
 }
 
 html[data-eva-skin] [class~="group/summary-panel"] {
-  background:
-    linear-gradient(
-      180deg,
-      color-mix(in srgb, var(--eva-accent-strong) 9%, transparent),
-      transparent 92px
-    ),
-    var(--eva-panel) !important;
+  --eva-summary-heading: color-mix(in srgb, var(--eva-accent) 7%, var(--eva-panel));
+  background: var(--eva-panel) !important;
   border: 1px solid var(--eva-border-strong) !important;
-  border-radius: 14px !important;
+  border-radius: 10px !important;
   color: var(--eva-text) !important;
-  box-shadow:
-    inset 3px 0 0 var(--eva-accent-strong),
-    inset 0 1px 0 color-mix(in srgb, var(--eva-accent) 36%, transparent),
-    0 18px 46px var(--eva-shadow) !important;
+  box-shadow: 0 8px 22px var(--eva-shadow) !important;
 }
 
 html[data-eva-skin] [class~="group/summary-panel"] section > header {
-  background:
-    linear-gradient(
-      90deg,
-      color-mix(in srgb, var(--eva-accent-strong) 12%, var(--eva-panel)),
-      var(--eva-panel) 74%
-    ) !important;
+  background: var(--eva-summary-heading) !important;
   color: var(--eva-text-strong) !important;
 }
 
 html[data-eva-skin] [class~="group/summary-panel"] section > header::before {
-  background: var(--eva-panel) !important;
+  background: var(--eva-summary-heading) !important;
 }
 
-html[data-eva-skin] [class~="group/summary-panel"] [class~="group/section-toggle"] {
+html[data-eva-skin] [data-summary-panel-variant="summary"] {
+  max-inline-size: calc(100% - 12px);
+  margin: 6px;
+}
+
+html[data-eva-skin] [data-summary-panel-variant="summary"] section + section {
+  border-block-start: 1px solid var(--eva-border);
+}
+
+html[data-eva-skin] [data-summary-panel-variant="summary"] section > header {
+  top: 0 !important;
+}
+
+html[data-eva-skin] [data-summary-panel-variant="summary"] section > header::before {
+  content: none !important;
+}
+
+html[data-eva-skin] [class~="group/summary-panel"] section > header > button[aria-expanded] {
   color: var(--eva-text-strong) !important;
   font-weight: 600 !important;
-  letter-spacing: 0.025em !important;
 }
 
-html[data-eva-skin] [class~="group/summary-panel"] [class~="group/section-toggle"]:hover,
-html[data-eva-skin] [class~="group/summary-panel"] [class~="group/section-toggle"]:focus-visible {
-  color: var(--eva-accent) !important;
+html[data-eva-skin] [class~="group/summary-panel"] section > header > button[aria-expanded] > svg {
+  opacity: 0.78 !important;
 }
 
-html[data-eva-skin] [class~="group/summary-panel"] header button:focus-visible {
+html[data-eva-skin] [class~="group/summary-panel"] section > header button:not(:disabled):is(:hover, :focus-visible) {
+  background: color-mix(in srgb, var(--eva-accent) 11%, var(--eva-summary-heading)) !important;
   outline-color: var(--eva-accent) !important;
 }
 
@@ -626,19 +629,7 @@ html[data-eva-skin] [class~="group/summary-panel"] [data-slot="thread-summary-pa
 }
 
 html[data-eva-skin] [class~="group/summary-panel"] section[role="presentation"]::after {
-  right: 18px !important;
-  left: 18px !important;
-  height: 1px !important;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    color-mix(in srgb, var(--eva-border-strong) 72%, transparent) 12%,
-    color-mix(in srgb, var(--eva-accent) 70%, transparent) 50%,
-    color-mix(in srgb, var(--eva-border-strong) 72%, transparent) 88%,
-    transparent
-  ) !important;
-  box-shadow: 0 0 5px color-mix(in srgb, var(--eva-accent) 16%, transparent);
-  opacity: 0.68 !important;
+  border-color: var(--eva-border) !important;
 }
 
 html[data-eva-skin] [class~="group/summary-panel"] [data-slot="thread-summary-panel-item-button"] {
@@ -665,18 +656,11 @@ html[data-eva-skin] [class~="group/summary-panel"] [data-slot="thread-summary-pa
     var(--eva-accent) 11%,
     var(--eva-panel-raised)
   ) !important;
-  box-shadow: inset 2px 0 0 var(--eva-accent-strong) !important;
+  box-shadow: none !important;
 }
 
 html[data-eva-skin] [class~="group/summary-panel"] [data-slot="thread-summary-panel-item-label"],
 html[data-eva-skin] [class~="group/summary-panel"] [data-slot="thread-summary-panel-item-label"] * {
-  color: var(--eva-text-strong) !important;
-  opacity: 1 !important;
-  -webkit-text-fill-color: var(--eva-text-strong) !important;
-}
-
-html[data-eva-skin] [data-summary-panel-variant] section > header,
-html[data-eva-skin] [data-summary-panel-variant] section > header * {
   color: var(--eva-text-strong) !important;
   opacity: 1 !important;
   -webkit-text-fill-color: var(--eva-text-strong) !important;
@@ -720,7 +704,19 @@ html[data-eva-skin] button.bg-composer-primary {
   color: var(--eva-on-accent) !important;
 }
 
-html[data-eva-skin] button.bg-composer-primary :is(span, svg) {
+/* The native Stop control uses the neutral primary action style while running. */
+html[data-eva-skin] [data-composer-trailing-controls] button.bg-neutral-solid.text-neutral-solid {
+  background-color: var(--eva-accent) !important;
+  color: var(--eva-on-accent) !important;
+  outline-color: var(--eva-accent) !important;
+}
+
+html[data-eva-skin] [data-composer-trailing-controls] button.bg-neutral-solid.text-neutral-solid:not(:disabled):hover {
+  background-color: color-mix(in srgb, var(--eva-accent) 88%, var(--eva-text-strong)) !important;
+}
+
+html[data-eva-skin] button.bg-composer-primary :is(span, svg),
+html[data-eva-skin] [data-composer-trailing-controls] button.bg-neutral-solid.text-neutral-solid :is(span, svg) {
   color: inherit !important;
 }
 
@@ -1716,7 +1712,9 @@ html[data-eva-skin] [data-eva-composer-usage] {
 html[data-eva-skin] .eva-composer-usage {
   position: absolute;
   top: 50%;
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: 6px;
   box-sizing: border-box;
   transform: translate(-50%, -50%);
   width: max-content;
@@ -1736,7 +1734,32 @@ html[data-eva-skin] .eva-composer-usage {
   white-space: nowrap;
 }
 
-html[data-eva-skin] .eva-composer-usage[data-eva-usage-view="count"] {
+html[data-eva-skin] .eva-composer-usage > span[hidden] {
+  display: none;
+}
+
+html[data-eva-skin] .eva-composer-usage .eva-usage-badge-totals {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+html[data-eva-skin] .eva-composer-usage .eva-usage-badge-speed {
+  flex: 0 0 auto;
+  color: var(--eva-accent) !important;
+  font-weight: 700;
+}
+
+html[data-eva-skin] .eva-composer-usage[data-eva-usage-speed="unavailable"] .eva-usage-badge-speed {
+  color: var(--eva-muted) !important;
+}
+
+html[data-eva-skin] .eva-composer-usage .eva-usage-badge-totals:not([hidden]) + .eva-usage-badge-speed {
+  padding-inline-start: 6px;
+  border-inline-start: 1px solid var(--eva-border-strong);
+}
+
+html[data-eva-skin] .eva-composer-usage:is([data-eva-usage-view="count"], [data-eva-usage-view="speed"]) {
   padding-inline: 4px;
 }
 
@@ -2015,6 +2038,33 @@ html[data-eva-skin] .eva-composer-usage[hidden] {
   text-align: end;
 }
 
+#eva-codex-skin-overlay .eva-usage-speed-series:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 8px;
+  margin-block-start: 4px;
+  padding: 5px 8px;
+  color: var(--eva-muted);
+  background: var(--eva-bg-soft);
+  border: 1px solid var(--eva-border);
+  border-radius: 4px;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+#eva-codex-skin-overlay .eva-usage-speed-series svg {
+  width: 100%;
+  height: 20px;
+}
+
+#eva-codex-skin-overlay .eva-usage-speed-series polyline {
+  fill: none;
+  stroke: var(--eva-accent);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+
 #eva-codex-skin-overlay :is(.eva-usage-metrics dd, .eva-usage-totals dd, .eva-context-caption) {
   user-select: text;
   cursor: text;
@@ -2285,118 +2335,10 @@ html[data-eva-skin] .eva-composer-usage[hidden] {
   font: 600 11px/1.2 "Microsoft YaHei UI", "Segoe UI", sans-serif;
 }
 
-#eva-codex-skin-overlay .eva-tps-hud {
-  position: absolute;
-  z-index: 2;
-  right: 8px;
-  bottom: 128px;
-  width: max-content;
-  min-width: 104px;
-  padding: 8px;
-  pointer-events: none !important;
-  color: var(--eva-text);
-  background:
-    linear-gradient(145deg, var(--eva-panel), var(--eva-bg-soft));
-  border: 1px solid var(--eva-border-strong);
-  box-shadow:
-    0 14px 38px var(--eva-shadow),
-    inset 0 1px 0 color-mix(in srgb, var(--eva-accent) 38%, transparent);
-  clip-path: polygon(0 7px, 7px 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%);
-  scale: var(--eva-hud-scale, 1);
-  transform-origin: right bottom;
-  animation: eva-tps-in 170ms ease-out;
-}
-
-#eva-codex-skin-overlay .eva-tps-hud:before {
-  content: "";
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: 2px;
-  background: var(--eva-accent);
-  box-shadow: 0 0 10px var(--eva-accent);
-}
-
-#eva-codex-skin-overlay .eva-tps-hud[hidden] {
-  display: none !important;
-}
-
-#eva-codex-skin-overlay.has-config-open .eva-tps-hud {
-  display: none !important;
-}
-
-#eva-codex-skin-overlay .eva-tps-line {
-  display: flex;
-  align-items: baseline;
-  gap: 4px;
-  min-width: 0;
-}
-
-#eva-codex-skin-overlay .eva-tps-value {
-  color: var(--eva-text-strong);
-  font: 800 19px/1 "Bahnschrift", "Segoe UI", sans-serif;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.02em;
-}
-
-#eva-codex-skin-overlay .eva-tps-line small {
-  color: var(--eva-accent);
-  font: 700 8px/1 "Bahnschrift", "Segoe UI", sans-serif;
-  letter-spacing: 0.06em;
-}
-
-#eva-codex-skin-overlay .eva-tps-line em {
-  margin-left: auto;
-  color: var(--eva-muted);
-  font: 700 6px/1 "Bahnschrift", "Segoe UI", sans-serif;
-  font-style: normal;
-  letter-spacing: 0.1em;
-}
-
-#eva-codex-skin-overlay .eva-tps-spark {
-  display: block;
-  width: 100%;
-  height: 20px;
-  margin: 4px 0 2px;
-  overflow: visible;
-}
-
-#eva-codex-skin-overlay .eva-tps-spark polyline {
-  fill: none;
-  stroke: var(--eva-accent);
-  stroke-width: 1.5;
-  vector-effect: non-scaling-stroke;
-  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--eva-accent) 68%, transparent));
-}
-
-#eva-codex-skin-overlay .eva-tps-meta {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  color: var(--eva-muted);
-  font: 600 7px/1 "Bahnschrift", "Segoe UI", sans-serif;
-  letter-spacing: 0.08em;
-}
-
-#eva-codex-skin-overlay .eva-tps-meta b {
-  color: var(--eva-text-strong);
-  font-weight: 700;
-}
-
 @keyframes eva-config-reveal {
   from {
     opacity: 0;
     transform: translateY(-3px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes eva-tps-in {
-  from {
-    opacity: 0;
-    transform: translateY(4px);
   }
   to {
     opacity: 1;
@@ -2422,14 +2364,13 @@ html[data-eva-skin] .eva-composer-usage[hidden] {
     transition: none;
   }
 
-  #eva-codex-skin-overlay :is(.eva-config-group-body, .eva-tps-hud) {
+  #eva-codex-skin-overlay .eva-config-group-body {
     animation: none;
   }
 
   #eva-codex-skin-overlay .eva-scan:after {
     animation: none;
-    top: 32vh;
-    opacity: 0.2;
+    will-change: auto;
   }
 }
 
@@ -2486,13 +2427,6 @@ html[data-eva-skin] .eva-composer-usage[hidden] {
     display: none;
   }
 
-  #eva-codex-skin-overlay .eva-tps-hud {
-    top: 52px;
-    right: 8px;
-    bottom: auto;
-    width: 120px;
-  }
-
 }
 
 @media (max-width: 360px) {
@@ -2534,7 +2468,7 @@ html[data-eva-skin] .eva-composer-usage[hidden] {
   container-type: inline-size;
 }
 
-#eva-codex-skin-overlay.has-toolbar-tools :is(.eva-settings-button, .eva-clock-hud, .eva-tps-hud) {
+#eva-codex-skin-overlay.has-toolbar-tools :is(.eva-settings-button, .eva-clock-hud) {
   position: static;
   flex: 0 0 auto;
   transform: none;
@@ -2562,7 +2496,7 @@ html[data-eva-skin] .eva-composer-usage[hidden] {
   font-size: 11px;
 }
 
-#eva-codex-skin-overlay.has-toolbar-tools :is(.eva-clock-hud, .eva-tps-hud) {
+#eva-codex-skin-overlay.has-toolbar-tools .eva-clock-hud {
   display: grid;
   place-items: center;
   grid-template: auto / auto;
@@ -2575,17 +2509,8 @@ html[data-eva-skin] .eva-composer-usage[hidden] {
   font-size: 13px;
 }
 
-#eva-codex-skin-overlay.has-toolbar-tools .eva-tps-value {
-  font-size: 14px;
-}
-
-#eva-codex-skin-overlay.has-toolbar-tools .eva-tps-line em {
-  font-size: 9px;
-}
-
 #eva-codex-skin-overlay.has-toolbar-tools .eva-tools > *::before,
-#eva-codex-skin-overlay.has-toolbar-tools .eva-clock-hud :is(span, small),
-#eva-codex-skin-overlay.has-toolbar-tools :is(.eva-tps-spark, .eva-tps-meta) {
+#eva-codex-skin-overlay.has-toolbar-tools .eva-clock-hud :is(span, small) {
   display: none;
 }
 
@@ -2602,12 +2527,6 @@ html[data-eva-skin] .eva-composer-usage[hidden] {
   }
 
   #eva-codex-skin-overlay.has-toolbar-tools .eva-settings-button small {
-    display: none;
-  }
-}
-
-@container (max-width: 156px) {
-  #eva-codex-skin-overlay.has-toolbar-tools .eva-tps-hud {
     display: none;
   }
 }
