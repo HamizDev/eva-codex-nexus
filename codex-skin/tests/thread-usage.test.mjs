@@ -248,6 +248,53 @@ test("scans backward across chunks and preserves UTF-8 in a split token-count re
   });
 });
 
+test("a large Codex compaction keeps the latest real speed and the new context snapshot", async (t) => {
+  const { sessions, readUsage } = await fixture(t);
+  const file = path.join(sessions, `rollout-${THREAD_ID}.jsonl`);
+  const compacted = JSON.stringify({
+    timestamp: "2026-12-26T00:00:00.000Z", ordinal: 23, type: "compacted",
+    payload: { message: "x".repeat(2 * 1024 * 1024), replacement_history: [JSON.parse(assistantOutput("copy"))] },
+  });
+  const after = tokenCount(4000, 3500, 2000, {}, {
+    last_token_usage: { total_tokens: 50 }, model_context_window: 512_000,
+  });
+  await writeFile(file, [
+    sessionMeta(), assistantOutput("original", { content_token_count: 92 }), compacted, after, "",
+  ].join("\n"));
+  const usage = await readUsage(file, THREAD_ID);
+  assert.equal(usage.contextUsedTokens, 50);
+  assert.deepEqual(usage.outputSpeed?.rates, [46]);
+  await appendFile(file, assistantOutput("later", { content_token_count: 37 }) + "\n");
+  assert.equal((await readUsage(file, THREAD_ID)).outputSpeed.latest, 18.5);
+});
+
+test("large ordinary records cannot extend the metering window with nested compaction data", async (t) => {
+  const { sessions, readUsage } = await fixture(t);
+  const file = path.join(sessions, `rollout-${THREAD_ID}.jsonl`);
+  const large = JSON.stringify({
+    type: "response_item", payload: { type: "compacted", data: "x".repeat(2 * 1024 * 1024) },
+  });
+  await writeFile(file, [
+    sessionMeta(), assistantOutput("old"), large, tokenCount(200, 100, 10), "",
+  ].join("\n"));
+  assert.deepEqual(await readUsage(file, THREAD_ID), {
+    totalTokens: 200, inputTokens: 100, cachedInputTokens: 10,
+  });
+});
+
+test("compaction never expands the read beyond the bounded tail or consumes a partial record", async (t) => {
+  const { sessions, readUsage } = await fixture(t);
+  const file = path.join(sessions, `rollout-${THREAD_ID}.jsonl`);
+  const block = JSON.stringify({ type: "compacted", payload: { message: "x".repeat(1024 * 1024) } });
+  await writeFile(file, [sessionMeta(), assistantOutput("old"), ...Array(8).fill(block),
+    tokenCount(2400, 1900, 700), assistantOutput("pending")].join("\n"));
+  assert.deepEqual(await readUsage(file, THREAD_ID), {
+    totalTokens: 2400, inputTokens: 1900, cachedInputTokens: 700,
+  });
+  await appendFile(file, "\n");
+  assert.equal((await readUsage(file, THREAD_ID)).outputSpeed.latest, 60);
+});
+
 test("rejects mismatched session metadata even when the filename matches", async (t) => {
   const { sessions, readUsage } = await fixture(t);
   const file = path.join(sessions, `rollout-${THREAD_ID}.jsonl`);

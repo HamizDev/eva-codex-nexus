@@ -9,26 +9,25 @@
 为**官方 Codex 桌面客户端**打造的 EVA 双角色皮肤，不是另做一个 Codex 工作台。<br />
 明日香的红与黑，绫波丽的白与蓝；侧栏、项目、会话、输入框、审批与快捷键仍保持 Codex 原生。
 
-[![Version](https://img.shields.io/badge/version-v0.4.15-b62026)](CHANGELOG.md) [![License](https://img.shields.io/badge/code-MIT-176b91)](LICENSE) [![Platform](https://img.shields.io/badge/platform-Windows-236c9d)](#环境要求)
+[![Version](https://img.shields.io/badge/version-v0.4.16-b62026)](CHANGELOG.md) [![License](https://img.shields.io/badge/code-MIT-176b91)](LICENSE) [![Platform](https://img.shields.io/badge/platform-Windows-236c9d)](#环境要求)
 
 [**下载当前源码**](https://github.com/HamizDev/eva-codex-nexus/archive/refs/heads/main.zip) · [安装](#安装) · [使用流程](#使用流程) · [启动动画](#eva-启动素材包) · [更新日志](CHANGELOG.md) · [问题反馈](https://github.com/HamizDev/eva-codex-nexus/issues)
 
-`eva-codex-nexus` · 当前版本 **v0.4.15（开发预览）**<br />
-兼容性基线 · `OpenAI.Codex 26.1215.5372.0` · Chromium `159.0.8154.113`
+`eva-codex-nexus` · 当前版本 **v0.4.16（开发预览）**<br />
+兼容性基线 · `OpenAI.Codex 26.1218.6710.0` · Chromium `159.0.8154.113`
 
 </div>
 
 > 非官方项目，与 OpenAI、Studio Khara、Gainax 及相关权利方均无关联。
 
-## v0.4.15 更新亮点
+## v0.4.16 更新亮点
 
-- **输入框用量条**　显示最近一段正文的实测 `tok/s`。窄窗口优先保留速度，点击用量条可查看峰值、均速和上下文占用。
-- **摘要面板**　统一边框、分组分隔线和折叠箭头。
-- **停止按钮**　提高两套主题的停止图标对比度。
+- **新版 Codex 适配**　修复升级到 `26.1218.6710.0` 后输入框用量条消失、账户额度和 Token 汇总无法刷新的问题。
+- **长会话吐字速度**　修复上下文压缩后实测 `tok/s` 消失的问题。点击用量条可查看最近一段的速度、峰值、均速和压缩后的上下文占用。
 
 **已有用户升级**　先保存工作并退出 Codex。使用 Git 安装的用户可在仓库目录运行 `git pull --ff-only`，再从桌面「EVA Codex」启动。使用 ZIP 的用户请[下载新版](https://github.com/HamizDev/eva-codex-nexus/archive/refs/heads/main.zip)，解压到新目录并运行 `Install-EVA-DesktopShortcut.cmd` 更新快捷方式。
 
-[查看完整更新说明](CHANGELOG.md#v0415--2026-12-20) · [首次安装](#安装)
+[查看完整更新说明](CHANGELOG.md#v0416--2026-12-26) · [首次安装](#安装)
 
 <details>
 <summary>查看早期版本演进</summary>
@@ -70,7 +69,7 @@
    powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\codex-skin\Start-EVA.ps1 -VerifyOnly
    ```
 
-   验证会自动找到 EVA 启动器复用的端口。返回 `installed: true`、`pass: true`、`version: "0.4.11"` 和 `driver`（当前驾驶员），即表示注入成功。若 `pass: false`，先查看日志。
+   验证会自动找到 EVA 启动器复用的端口。`installed` 和 `pass` 均为 `true` 表示注入成功。`driver` 显示当前驾驶员，`version` 应与 `package.json` 中的版本一致。若 `pass` 为 `false`，先查看日志。
 
 ### 交给 AI 安装
 
@@ -166,11 +165,11 @@ Import-EVA-Theme.cmd
 
 | 项目 | 本机构建/验证值 |
 | --- | --- |
-| 皮肤版本 | `0.4.15` |
-| 构建/验证日期 | `2026-12-20` |
+| 皮肤版本 | `0.4.16` |
+| 构建/验证日期 | `2026-12-26` |
 | EVA 素材快照 | `0.51.2` / `f8b96381ceda724c58e79ec375e0dfe08d244349`，20 个文件、`11,141,369` 字节 |
-| 官方 Codex Appx | `OpenAI.Codex 26.1215.5372.0` |
-| Codex 包全名 | `OpenAI.Codex_26.1215.5372.0_x64__2p2nqsd0c76g0` |
+| 官方 Codex Appx | `OpenAI.Codex 26.1218.6710.0` |
+| Codex 包全名 | `OpenAI.Codex_26.1218.6710.0_x64__2p2nqsd0c76g0` |
 | Renderer | Chromium `159.0.8154.113`，V8 `15.9.128.73` |
 | Windows | Windows 11 `10.0.26300`，x64 |
 | 本机 Node.js | `v24.22.2`（最低要求 22） |
@@ -201,6 +200,8 @@ Import-EVA-Theme.cmd
 - 如果官方客户端更新导致选择器失效，皮肤会降级为只注入颜色层；不会接管输入和审批。
 
 ## 验证状态
+
+在 Codex `26.1218.6710.0` 的独立 Store 窗口验证了两套主题、侧栏开关、摘要折叠和内置浏览器。在 400 至 1378 像素宽度下检查了输入框用量条，用实际会话复核了压缩后的上下文占用、吐字速度和账户额度刷新。
 
 在 Codex `26.1215.5372.0` 中用实际会话的 Token 数与输出耗时验证输入框用量条和用量详情。复核了两套主题，以及 400 至 1347 像素宽度下的用量条布局。启动器 `-VerifyOnly` 检查通过。
 

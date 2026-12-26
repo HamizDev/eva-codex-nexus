@@ -1,11 +1,11 @@
 {
   "schema": "eva-codex-skin-selectors/1",
   "verifiedAgainst": {
-    "codexVersion": "26.1215.5372.0",
+    "codexVersion": "26.1218.6710.0",
     "platform": "windows",
     "renderer": "Chromium 159.0.8154.113",
-    "date": "2026-12-20",
-    "note": "在独立 Store 窗口复核侧栏、顶部菜单、输入框、右侧浏览器和本地会话计量。"
+    "date": "2026-12-26",
+    "note": "独立 Store 窗口已验证两套主题、侧栏、顶部菜单、摘要、浏览器、输入框用量条与账户额度。"
   },
   "selectors": {
     "shellMain": "main:is(.main-surface, [data-app-shell-main-surface], [class*=\"_MainContentSurface_\"])",

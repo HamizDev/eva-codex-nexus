@@ -3,7 +3,9 @@ import path from "node:path";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const TAIL_LIMIT = 2 * 1024 * 1024;
+const SCAN_LIMIT = 8 * 1024 * 1024;
 const READ_CHUNK = 32 * 1024;
+const COMPACTION_HEADER = /^\s*\{\s*(?:"timestamp"\s*:\s*"[^"]*"\s*,\s*)?(?:"ordinal"\s*:\s*\d+\s*,\s*)?"type"\s*:\s*"compacted"\s*[,}]/;
 const CACHE_LIMIT = 24;
 const MAX_HEADER_BYTES = 64 * 1024;
 const OUTPUT_SAMPLE_LIMIT = 12;
@@ -119,76 +121,77 @@ async function readFirstLine(handle, size) {
   return line.endsWith("\r") ? line.slice(0, -1) : line;
 }
 
+// Context compaction can write several MiB of replacement history in a single
+// line. Skip its payload, but cap total I/O even for malformed or giant logs.
+async function* recentUsageEvents(handle, size) {
+  const start = Math.max(0, size - SCAN_LIMIT);
+  let remaining = TAIL_LIMIT;
+  let partial = true;
+  const parts = [];
+  let length = 0;
+  for (let end = size; end > start && remaining > 0;) {
+    const chunkStart = Math.max(start, end - READ_CHUNK);
+    const chunk = await readAt(handle, chunkStart, end - chunkStart);
+    if (chunk === null) throw new Error("Rollout changed during read");
+    end = chunkStart;
+
+    for (let right = chunk.length; right > 0;) {
+      const newline = chunk.lastIndexOf(0x0a, right - 1);
+      const part = chunk.subarray(newline + 1, right);
+      length += part.length;
+      if (!partial && part.length) parts.push(part);
+      if (newline < 0 && chunkStart > 0) break;
+      right = newline;
+
+      if (partial) {
+        // Only a newline commits a JSONL record.
+        partial = false;
+        remaining -= length;
+      } else {
+        parts.reverse();
+        const compacted = length >= READ_CHUNK &&
+          COMPACTION_HEADER.test(Buffer.concat(parts, 192).toString("utf8"));
+        if (!compacted) {
+          remaining -= length + 1;
+          if (remaining < 0) return;
+          const line = parts.length === 1 ? parts[0] : Buffer.concat(parts, length);
+          if (line.includes('"event_msg"')) {
+            const event = parseUsageEvent(line.toString("utf8"));
+            if (event) yield event;
+          }
+        }
+      }
+      parts.length = 0;
+      length = 0;
+      if (remaining <= 0) return;
+    }
+  }
+}
+
 async function readLatestUsage(handle, size, threadId) {
-  const start = Math.max(0, size - TAIL_LIMIT);
-  let carry = Buffer.alloc(0);
-  let discardingPartialTail = size > 0;
-  let firstChunk = true;
   let usage = null;
   let speedTurn = null;
   let speedComplete = false;
   const samples = [];
   const sampledItems = new Set();
-  for (let end = size; end > start;) {
-    const chunkStart = Math.max(start, end - READ_CHUNK);
-    const chunk = await readAt(handle, chunkStart, end - chunkStart);
-    if (chunk === null) return null;
-    let bytes = Buffer.concat([chunk, carry]);
-    end = chunkStart;
-
-    if (firstChunk) {
-      firstChunk = false;
-      discardingPartialTail = bytes[bytes.length - 1] !== 0x0a;
-    }
-    if (discardingPartialTail) {
-      const lastNewline = bytes.lastIndexOf(0x0a);
-      if (lastNewline < 0) {
-        carry = Buffer.alloc(0);
-        discardingPartialTail = true;
-        continue;
+  for await (const event of recentUsageEvents(handle, size)) {
+    if (!usage && event.type === "token_count") usage = tokenUsage(event.info);
+    if (!speedComplete && event.type === "item_completed" && event.item?.type === "AgentMessage" &&
+      typeof event.thread_id === "string" && event.thread_id.toLowerCase() === threadId &&
+      typeof event.turn_id === "string" && event.turn_id && typeof event.item.id === "string" && event.item.id) {
+      if (speedTurn && event.turn_id !== speedTurn) {
+        speedComplete = true;
+      } else if (!sampledItems.has(event.item.id)) {
+        speedTurn = event.turn_id;
+        sampledItems.add(event.item.id);
+        const sample = outputSample(event);
+        if (sample) samples.push(sample);
+        // Missing timing on the newest output must not promote an older one.
+        if (samples.length === 0 || samples.length >= OUTPUT_SAMPLE_LIMIT) speedComplete = true;
       }
-      bytes = bytes.subarray(0, lastNewline + 1);
-      discardingPartialTail = false;
     }
-
-    const lines = [];
-    let lineStart = 0;
-    for (let newline = bytes.indexOf(0x0a); newline >= 0; newline = bytes.indexOf(0x0a, lineStart)) {
-      lines.push(bytes.subarray(lineStart, newline));
-      lineStart = newline + 1;
-    }
-    for (let index = lines.length - 1; index >= (chunkStart === 0 ? 0 : 1); index -= 1) {
-      const lineBytes = lines[index].at(-1) === 0x0d ? lines[index].subarray(0, -1) : lines[index];
-      if (!lineBytes.includes('"event_msg"')) continue;
-      const event = parseUsageEvent(lineBytes.toString("utf8"));
-      if (!event) continue;
-      if (!usage && event.type === "token_count") usage = tokenUsage(event.info);
-      if (!speedComplete && event.type === "item_completed" && event.item?.type === "AgentMessage" &&
-        typeof event.thread_id === "string" && event.thread_id.toLowerCase() === threadId &&
-        typeof event.turn_id === "string" && event.turn_id && typeof event.item.id === "string" && event.item.id) {
-        if (speedTurn && event.turn_id !== speedTurn) {
-          speedComplete = true;
-        } else if (!sampledItems.has(event.item.id)) {
-          speedTurn = event.turn_id;
-          sampledItems.add(event.item.id);
-          const sample = outputSample(event);
-          if (sample) samples.push(sample);
-          // Missing timing on the newest output must not promote an older one.
-          if (samples.length === 0 || samples.length >= OUTPUT_SAMPLE_LIMIT) speedComplete = true;
-        }
-      }
-      if (speedTurn && event.type === "task_started" && event.turn_id === speedTurn) speedComplete = true;
-      if (usage && speedComplete) return withOutputSpeed(usage, samples);
-    }
-
-    // Keep the leftmost unfinished line together with its delimiter so the
-    // preceding chunk can complete it on the next iteration.
-    if (chunkStart === 0) {
-      carry = Buffer.alloc(0);
-    } else {
-      const firstNewline = bytes.indexOf(0x0a);
-      carry = firstNewline < 0 ? bytes : bytes.subarray(0, firstNewline + 1);
-    }
+    if (speedTurn && event.type === "task_started" && event.turn_id === speedTurn) speedComplete = true;
+    if (usage && speedComplete) break;
   }
   return withOutputSpeed(usage, samples);
 }

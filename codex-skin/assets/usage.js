@@ -31,9 +31,24 @@ function usageTokenTotals(result) {
   return { lifetimeTokens: validCount(total) ? total : null, latestDay };
 }
 
-// Codex 26.1209 routes reads through its already-loaded desktop entry module.
-// Only reuse the packaged module's cache. Never execute a module factory or
-// discover services on a website inside the embedded browser.
+// Module IDs change between Codex builds. Remember the lookup, not the service:
+// the desktop app can replace its exports during initialization or a reload.
+const evaUsageModuleIds = new WeakMap();
+
+function evaCachedUsageServer(modules, id) {
+  try {
+    const api = modules[id]?.exports;
+    if (!api || !Object.hasOwn(api, "appServices")) return null;
+    const server = api.appServices?.appServer;
+    return typeof server?.request === "function" ? server : null;
+  } catch {
+    // An export getter can throw while its module is still initializing.
+    return null;
+  }
+}
+
+// Only inspect the local desktop entry's loaded modules. Never run factories
+// or discover services on a website inside the embedded browser.
 async function evaDesktopUsageService(view, load = (src) => import(src)) {
   if (view.location?.protocol !== "app:" || view.location.host !== "-" || !view.document?.scripts) return null;
   const entry = Array.from(view.document.scripts).findLast((script) =>
@@ -41,8 +56,23 @@ async function evaDesktopUsageService(view, load = (src) => import(src)) {
   if (!entry) return null;
   try {
     const runtime = await load(entry.src);
-    const services = runtime?.__webpack_require__?.c?.GaA7?.exports?.appServices;
-    return typeof services?.appServer?.request === "function" ? services.appServer : null;
+    const modules = runtime?.__webpack_require__?.c;
+    if (!modules || typeof modules !== "object") return null;
+    const cached = evaUsageModuleIds.get(modules);
+    if (cached !== undefined && Object.hasOwn(modules, cached)) {
+      const server = evaCachedUsageServer(modules, cached);
+      if (server) return server;
+    }
+    for (const id in modules) {
+      if (id === cached || !Object.hasOwn(modules, id)) continue;
+      const server = evaCachedUsageServer(modules, id);
+      if (server) {
+        evaUsageModuleIds.set(modules, id);
+        return server;
+      }
+    }
+    evaUsageModuleIds.delete(modules);
+    return null;
   } catch {
     return null;
   }

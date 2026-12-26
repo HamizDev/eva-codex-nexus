@@ -89,19 +89,46 @@ function desktopView(request) {
     { type: "module", src: "https://example.invalid/assets/333.cc12.js" },
   ] };
   const loads = [];
+  const modules = { GaA7: {
+    exports: { appServices: { appServer: { request: (payload) => request(payload, view) } } },
+  } };
   const loadEntry = (src) => {
     loads.push(src);
-    return { __webpack_require__: { c: { GaA7: {
-      exports: { appServices: { appServer: { request: (payload) => request(payload, view) } } },
-    } } } };
+    return { __webpack_require__: { c: modules } };
   };
   const api = vm.runInNewContext(source + `
     const getService = evaDesktopUsageService;
     evaDesktopUsageService = (view) => getService(view, loadEntry);
     ({ readEvaAccountUsage, readEvaThreadRollout })
   `, { loadEntry, setTimeout, clearTimeout });
-  return { view, api, loads };
+  return { view, api, loads, modules };
 }
+
+test("desktop usage follows a changed module ID and reuses only a live service", async () => {
+  const id = "00000000-0000-4000-8000-000000000001";
+  const { view, api, modules } = desktopView((payload, target) => {
+    reply(target, payload, { thread: { id, path: "local.jsonl" } });
+  });
+  view.electronBridge.sendMessageFromView = () => assert.fail("unexpected legacy IPC");
+  let probes = 0;
+  const live = modules.GaA7;
+  modules.GaA7 = { exports: { get appServices() {
+    probes++;
+    throw new Error("module still initializing");
+  } } };
+  modules.incomplete = { exports: { appServices: { appServer: {} } } };
+  modules.J3me = live;
+  const read = () => api.readEvaThreadRollout(view, new AbortController().signal, id);
+  assert.equal(await read(), "local.jsonl");
+  assert.equal(await read(), "local.jsonl");
+  assert.equal(probes, 1);
+
+  modules.J3me = { exports: {} };
+  modules.next = { exports: { appServices: { appServer: {
+    request(payload) { reply(view, payload, { thread: { id, path: "next.jsonl" } }); },
+  } } } };
+  assert.equal(await read(), "next.jsonl");
+});
 
 test("desktop usage accepts both local window messages and direct responses, disposing replies", async () => {
   let disposed = 0;
